@@ -1,0 +1,1583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Winner Stays On — Online</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet">
+
+<!-- ============================================================= -->
+<!-- Firebase (compat build). If a CDN URL 404s, change the version -->
+<!-- number (e.g. 10.12.2 -> 9.23.0). Both work with this code.     -->
+<!-- ============================================================= -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+
+<style>
+  :root{
+    --bg:#0E0B1A; --panel:#171127; --panel-2:#1F1834; --line:#2C2444;
+    --gold:#FFC24B; --gold-dim:#7a5e25; --danger:#FF5470; --mint:#45E0B0;
+    --text:#F4EFE6; --muted:#8B82A6;
+    --display:'Anton', Impact, sans-serif;
+    --body:'Space Grotesk', system-ui, -apple-system, Segoe UI, sans-serif;
+    --mono:'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{background:radial-gradient(1200px 600px at 50% -10%, rgba(255,194,75,.10), transparent 60%),radial-gradient(900px 500px at 50% 120%, rgba(69,224,176,.06), transparent 60%),var(--bg);color:var(--text);font-family:var(--body);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+  .wrap{max-width:1000px;margin:0 auto;padding:24px clamp(16px,4vw,40px) 60px}
+  .screen{display:none}.screen.active{display:block;animation:fade .35s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .brand{display:flex;flex-direction:column;align-items:center;text-align:center;margin:18px 0 8px}
+  .eyebrow{font-size:.78rem;letter-spacing:.42em;text-transform:uppercase;color:var(--gold);font-weight:700;margin-bottom:6px;padding-left:.42em}
+  .title{font-family:var(--display);font-size:clamp(2.6rem,10vw,6rem);line-height:.86;margin:0;text-transform:uppercase;background:linear-gradient(180deg,#fff,var(--gold) 130%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .subtitle{color:var(--muted);max-width:46ch;margin:14px auto 0}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,3vw,28px)}
+  .label{font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:10px}
+  input[type=text],input[type=number],textarea,select{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--text);font-family:var(--body);font-size:1rem;border-radius:12px;padding:13px 14px;outline:none;transition:border-color .15s,box-shadow .15s}
+  input:focus,textarea:focus,select:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(255,194,75,.15)}
+  textarea{resize:vertical;min-height:150px;line-height:1.7;font-size:.9rem;font-family:var(--mono);font-weight:400}
+  button{font-family:var(--body);cursor:pointer;border:none;border-radius:12px;font-weight:700;transition:transform .08s,filter .15s}
+  button:active{transform:translateY(1px)}button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+  .btn-primary{background:var(--gold);color:#21160a;text-transform:uppercase;letter-spacing:.04em}
+  .btn-primary:hover{filter:brightness(1.06)}.btn-primary:disabled{background:var(--panel-2);color:var(--muted);cursor:not-allowed}
+  .btn-ghost{background:transparent;border:1px solid var(--line);color:var(--muted)}
+  .btn-ghost:hover{color:var(--text);filter:brightness(1.3)}
+  .hint{color:var(--muted);font-size:.82rem;margin-top:10px;line-height:1.55}
+  .hint code{background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-size:.85em;color:var(--gold)}
+
+  /* landing */
+  .role-btns{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:30px}
+  @media(max-width:560px){.role-btns{grid-template-columns:1fr}}
+  .role{padding:30px 24px;text-align:center}
+  .role h2{font-family:var(--display);font-size:1.8rem;margin:0 0 8px;text-transform:uppercase}
+  .role p{color:var(--muted);margin:0 0 18px;font-size:.9rem}
+  .role .btn-primary{width:100%;padding:15px}
+  .join-row{display:flex;gap:10px;margin-top:12px}
+  .join-row input{text-transform:uppercase;letter-spacing:.1em;font-family:var(--mono);text-align:center}
+  .setup-warn{background:rgba(255,84,112,.1);border:1px solid rgba(255,84,112,.35);color:#ffd0da;border-radius:12px;padding:16px;margin-top:24px;line-height:1.6;display:none}
+  .setup-warn.show{display:block}
+
+  /* roomcode */
+  .roomstrip{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin:6px 0 20px}
+  .roomcode{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 18px}
+  .roomcode .k{font-size:.66rem;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);font-weight:700}
+  .roomcode .v{font-family:var(--mono);font-size:1.7rem;font-weight:800;letter-spacing:.18em;color:var(--gold)}
+  .clock{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+  .clock .k{font-size:.62rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:700}
+  .clock .v{font-family:var(--mono);font-size:1.3rem;font-weight:800;font-variant-numeric:tabular-nums}
+  .clock.warn .v{color:var(--danger);animation:pulse 1s infinite}
+  @keyframes pulse{50%{opacity:.45}}
+  .icon-btn{background:var(--panel);border:1px solid var(--line);color:var(--text);padding:9px 12px}
+  .icon-btn:hover{filter:brightness(1.25)}
+
+  /* setup two cols */
+  .grid-setup{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:8px}
+  @media(max-width:760px){.grid-setup{grid-template-columns:1fr}}
+  .settings{display:flex;gap:14px;margin-top:18px}
+  .lobby-players{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;min-height:40px}
+  .chip{background:var(--panel-2);border:1px solid var(--line);padding:8px 14px;border-radius:999px;font-weight:600;animation:pop .25s ease}
+  @keyframes pop{from{transform:scale(.8);opacity:0}to{transform:scale(1);opacity:1}}
+  .waiting{color:var(--muted);font-style:italic;align-self:center}
+
+  /* game */
+  .stage{display:grid;grid-template-columns:1fr 200px;gap:22px;align-items:start}
+  @media(max-width:780px){.stage{grid-template-columns:1fr}}
+  .qcard{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:clamp(20px,4vw,34px);min-height:160px;display:flex;flex-direction:column;justify-content:center}
+  .qnum{font-size:.72rem;letter-spacing:.22em;text-transform:uppercase;color:var(--gold);font-weight:700;margin-bottom:12px}
+  .qtext{font-size:clamp(1.3rem,3.4vw,2.1rem);font-weight:700;line-height:1.2;margin:0}
+  .reveal-ans{margin-top:16px;padding-top:14px;border-top:1px dashed var(--line);display:none}
+  .reveal-ans.show{display:block;animation:fade .3s ease}
+  .reveal-ans .k{font-size:.68rem;letter-spacing:.2em;text-transform:uppercase;color:var(--mint);font-weight:700;margin-bottom:6px}
+  .reveal-ans .a{font-size:1.2rem;font-weight:700;color:var(--mint)}
+  .ring-wrap{display:flex;flex-direction:column;align-items:center;gap:12px}
+  .ring{position:relative;width:170px;height:170px}
+  .ring svg{transform:rotate(-90deg)}
+  .ring .track{stroke:var(--line)}.ring .prog{stroke:var(--mint);stroke-linecap:round;transition:stroke .3s}
+  .ring.warn .prog{stroke:var(--danger)}
+  .ring .num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:3rem;font-weight:800;font-variant-numeric:tabular-nums}
+  .ring.warn .num{color:var(--danger)}.ring.checking .num{font-size:.95rem;color:var(--gold);padding:0 20px;text-align:center}
+  .round-ctrls{display:flex;flex-direction:column;gap:10px;width:170px}
+  .round-ctrls .btn-primary{padding:13px}
+
+  /* your-answer (player) */
+  .youranswer{display:none;background:var(--panel);border:1px solid var(--gold-dim);border-radius:16px;padding:18px;margin-top:20px}
+  body.role-player .youranswer{display:block}
+  .youranswer .label{color:var(--gold)}
+  .ya-row{display:flex;gap:10px}
+  .ya-row .btn-primary{padding:0 22px;white-space:nowrap}
+  .ya-state{margin-top:10px;font-weight:600;color:var(--mint);min-height:1.2em}
+
+  .reasonbar{background:rgba(255,84,112,.1);border:1px solid rgba(255,84,112,.3);color:#ffd0da;border-radius:12px;padding:12px 16px;margin-top:18px;font-weight:500;display:none}
+  .reasonbar.show{display:block;animation:fade .3s ease}
+  .reasonbar b{color:#fff}
+  .pickbar{background:rgba(255,194,75,.12);border:1px solid var(--gold-dim);color:var(--gold);border-radius:12px;padding:12px 16px;margin-top:18px;text-align:center;font-weight:700;display:none}
+  .pickbar.show{display:block}
+
+  .roster{margin-top:22px}
+  .roster-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}
+  .roster-head h3{font-family:var(--body);font-weight:700;font-size:.78rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:0}
+  .alive-count{color:var(--gold)}
+  .players{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+  .pcard{position:relative;background:var(--panel-2);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center;transition:border-color .15s,box-shadow .15s,opacity .2s}
+  .pcard .pname{font-weight:700;word-break:break-word}
+  .pcard .pmeta{font-size:.74rem;color:var(--muted);margin-top:8px;font-weight:600;min-height:1em}
+  .pcard.me{box-shadow:inset 0 0 0 1px var(--gold)}
+  .pcard.submitted{border-color:rgba(69,224,176,.4)}.pcard.submitted .pmeta{color:var(--mint)}
+  .pcard.correct{border-color:rgba(69,224,176,.55)}.pcard.correct .pmeta{color:var(--mint)}
+  .pcard.wrong{border-color:rgba(255,84,112,.5)}.pcard.wrong .pmeta{color:var(--danger)}
+  .pcard.ejected{border-color:var(--danger);box-shadow:0 0 0 2px rgba(255,84,112,.4)}
+  .pcard .ejecttag{position:absolute;top:8px;right:8px;background:var(--danger);color:#fff;font-size:.58rem;font-weight:800;letter-spacing:.08em;padding:3px 7px;border-radius:5px;display:none}
+  .pcard.ejected .ejecttag{display:block}
+  .pcard.out{opacity:.4;filter:grayscale(.6)}
+  .pcard.out .pname{text-decoration:line-through;text-decoration-color:var(--danger)}
+  body.role-host.revealed .pcard.alive,body.role-host.pickmode .pcard.alive{cursor:pointer}
+  body.role-host.revealed .pcard.alive:hover,body.role-host.pickmode .pcard.alive:hover{border-color:var(--gold)}
+  .host-only{display:none}body.role-host .host-only{display:block}
+  .host-only-f{display:none}body.role-host .host-only-f{display:flex}
+
+  /* winner */
+  #screen-win{text-align:center;padding-top:5vh}
+  .champ-eyebrow{font-family:var(--display);font-size:clamp(1.3rem,4vw,2.2rem);color:var(--gold);letter-spacing:.12em;text-transform:uppercase}
+  .champ-name{font-family:var(--display);font-size:clamp(3rem,14vw,8rem);line-height:.9;margin:6px 0 0;text-transform:uppercase;background:linear-gradient(180deg,#fff,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent;word-break:break-word;animation:rise .6s cubic-bezier(.2,.9,.3,1.2)}
+  @keyframes rise{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:scale(1)}}
+  .winner-stamp{display:inline-block;margin-top:16px;background:var(--gold);color:#21160a;font-weight:800;letter-spacing:.3em;text-transform:uppercase;padding:11px 28px;border-radius:10px;animation:rise .7s .1s both}
+  .champ-sub{color:var(--muted);margin-top:18px}
+  #confetti{position:fixed;inset:0;pointer-events:none;z-index:50}
+  .win-actions{margin-top:32px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+  footer{margin-top:44px;text-align:center;color:var(--muted);font-size:.78rem;line-height:1.6}
+  /* still-in flash (player, start of each round) */
+  .stillin{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0}
+  .stillin.go{animation:stillinPop 1.6s cubic-bezier(.2,.9,.3,1.2) forwards}
+  .stillin .si-text{font-family:var(--display);font-size:clamp(3rem,16vw,9rem);line-height:.86;text-transform:uppercase;text-align:center;background:linear-gradient(180deg,#fff,var(--mint));-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 60px rgba(69,224,176,.25)}
+  .stillin .si-sub{position:absolute;bottom:18vh;left:0;right:0;text-align:center;font-weight:700;letter-spacing:.3em;text-transform:uppercase;color:var(--mint);font-size:.8rem}
+  @keyframes stillinPop{0%{opacity:0;transform:scale(.6)}18%{opacity:1;transform:scale(1.04)}30%{transform:scale(1)}72%{opacity:1}100%{opacity:0;transform:scale(1.02)}}
+
+  /* multiple-choice helper options (player) */
+  .mc-wrap{margin-top:14px;display:none}
+  .mc-wrap.show{display:block;animation:fade .3s ease}
+  .mc-head{font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);font-weight:700;margin-bottom:10px}
+  .mc-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:520px){.mc-grid{grid-template-columns:1fr}}
+  .mc-opt{background:var(--panel-2);border:1px solid var(--line);color:var(--text);text-align:left;padding:14px 16px;font-weight:600;font-size:.95rem;line-height:1.3;word-break:break-word}
+  .mc-opt:hover{border-color:var(--gold);filter:brightness(1.15)}
+
+  /* how-to-play overlay */
+  .howto-ov{position:fixed;inset:0;z-index:90;background:rgba(8,6,16,.72);display:none;align-items:center;justify-content:center;padding:18px}
+  .howto-ov.show{display:flex}
+  .howto-card{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:18px;max-width:540px;width:100%;max-height:86vh;overflow:auto;padding:26px 24px}
+  .howto-x{position:absolute;top:14px;right:14px}
+
+  @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="confetti"></canvas>
+<div class="stillin" id="stillIn"><div class="si-text">Still In</div><div class="si-sub">New round — answer fast</div></div>
+<div class="wrap">
+
+  <!-- LANDING -->
+  <section id="screen-landing" class="screen active">
+    <div class="brand">
+      <div class="eyebrow">Last one standing · online</div>
+      <h1 class="title">Winner<br>Stays On</h1>
+      <p class="subtitle">Host runs the questions and everyone joins from any device with the room code or invite link — or, for a quick head-to-head, start a 1 v 1 with no host at all. Five or more players is last-one-standing; two to four is the best over a set number of rounds (you choose).</p>
+    </div>
+
+    <div class="setup-warn" id="setupWarn"></div>
+
+    <div class="role-btns" id="roleBtns">
+      <div class="card role">
+        <h2>Host a game</h2>
+        <p>You read the questions and run the round. You'll get a room code to share.</p>
+        <button class="btn-primary" id="hostBtn">Create room</button>
+      </div>
+      <div class="card role">
+        <h2>Join a game</h2>
+        <p>Enter the room code from the host, then your name.</p>
+        <input type="text" id="joinCode" placeholder="CODE" maxlength="4" autocomplete="off">
+        <div class="join-row">
+          <input type="text" id="joinName" placeholder="Your name" maxlength="24" autocomplete="off">
+          <button class="btn-primary" id="joinBtn">Join</button>
+        </div>
+        <div class="hint" id="joinErr" style="color:var(--danger);min-height:1em"></div>
+      </div>
+      <div class="card role">
+        <h2>Play 1 v 1</h2>
+        <p>Just the two of you? No host needed — you both play. It starts the moment your opponent joins.</p>
+        <div class="join-row">
+          <input type="text" id="quickName" placeholder="Your name" maxlength="24" autocomplete="off">
+          <button class="btn-primary" id="quickBtn">Start a 1 v 1</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;margin-top:10px">
+          <span class="label" style="margin:0">Rounds</span>
+          <select id="quickRoundsSel" style="flex:1">
+            <option value="5">5 rounds</option>
+            <option value="10" selected>10 rounds</option>
+            <option value="15">15 rounds</option>
+            <option value="20">20 rounds</option>
+          </select>
+        </div>
+        <div class="hint" id="quickErr" style="color:var(--danger);min-height:1em"></div>
+      </div>
+    </div>
+
+    <div class="card" id="invitePanel" style="display:none;max-width:440px;margin:0 auto;text-align:center">
+      <h2>You're invited!</h2>
+      <p>Joining room <b id="inviteCode">----</b> — just enter your name to play.</p>
+      <div class="join-row" style="justify-content:center">
+        <input type="text" id="inviteName" placeholder="Your name" maxlength="24" autocomplete="off">
+        <button class="btn-primary" id="inviteJoinBtn">Join game</button>
+      </div>
+      <div class="hint" id="inviteErr" style="color:var(--danger);min-height:1em"></div>
+      <button class="btn-ghost" id="inviteOther" style="font-size:.85rem;margin-top:6px;padding:8px 16px">Host or start a different game instead</button>
+    </div>
+
+    <div style="text-align:center;margin-top:20px">
+      <button class="btn-ghost" id="howtoLanding" style="padding:12px 26px">How to play</button>
+    </div>
+  </section>
+
+  <!-- HOW TO PLAY (overlay, reachable from any screen) -->
+  <div class="howto-ov" id="howtoOv">
+    <div class="howto-card">
+      <button class="icon-btn howto-x" id="howtoClose" aria-label="Close">✕</button>
+      <h2 style="margin:0 0 14px">How to play</h2>
+      <div style="line-height:1.6">
+        <p style="margin:0 0 12px"><b>If you're hosting:</b> tap <b>Create room</b>. You'll get a 4-letter room code and an invite link to share — anyone on any device (phone, tablet or laptop) can join with either. Edit the questions if you like, choose your timer, then press <b>Start match</b> once everyone's in. You read each question aloud; the game handles the scoring and reveals.</p>
+        <p style="margin:0 0 12px"><b>Just two of you?</b> Use <b>Play 1 v 1</b> on the home screen instead — no host needed. You both compete, and the match starts and runs itself the moment your opponent joins.</p>
+        <p style="margin:0 0 12px"><b>If you're joining:</b> open the host's link (or this page), type the room code and your name, and tap <b>Join</b>. When a question appears, type your answer and submit before the timer runs out. Stuck? After a bit, multiple-choice options appear to help — but a wrong answer can still knock you out.</p>
+        <p style="margin:0 0 12px"><b>How you win:</b> with five or more players it's last-one-standing — get a question wrong and you risk being eliminated, keeping it lively for bigger groups. With two to four players it's a 10-round scored game instead, and whoever gets the most correct (fastest, if it's tied) wins.</p>
+        <p style="margin:0 0 12px"><b>Knocked out?</b> You can keep answering for fun and see how you'd have done — it just won't bring you back in. At the end, everyone gets a finishing place for how long they lasted.</p>
+        <p style="margin:0"><b>Dropped out by accident?</b> Just reopen the page on the same device — you'll be put straight back into the game. You can also join after a game has started to watch and play along, though late joiners can't win that round.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- HOST SETUP / LOBBY -->
+  <section id="screen-lobby" class="screen">
+    <div class="roomstrip">
+      <div class="roomcode"><span class="k">Room code</span><span class="v" id="lobbyCode">----</span></div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="icon-btn" id="lobbyHelp" aria-label="How to play" title="How to play">?</button>
+        <button class="icon-btn" id="lobbyInvite">Copy invite link</button>
+        <button class="icon-btn" id="lobbyQuit">Close room</button>
+      </div>
+    </div>
+    <p class="hint" style="margin-top:0">Players join from any device at this page using the code above, or just tap <b>Copy invite link</b> and send it — the code fills in for them. They'll appear here as they arrive.</p>
+
+    <div class="card" style="margin-top:18px">
+      <div class="label">Players in the lobby &nbsp;·&nbsp; <span id="lobbyCount" style="color:var(--gold)">0</span></div>
+      <div class="lobby-players" id="lobbyPlayers"><span class="waiting">Waiting for players to join…</span></div>
+    </div>
+
+    <div class="grid-setup">
+      <div class="card">
+        <div class="label">Questions &amp; answers — add your own</div>
+        <textarea id="questions" spellcheck="false"></textarea>
+        <p class="hint">A fresh, randomised set is dropped in for you each new room and each rematch — edit it freely or paste your own; your changes are kept for that game. One per line as <code>Question | Answer</code>; the number of lines is the number of questions, so mix in whatever topics and difficulty you want (tip: order them easy → hard to ramp up). Use <code>/</code> for accepted alternatives (<code>418 / teapot</code>), or leave out the <code>|</code> to score that one on speed alone. They're asked top to bottom; a scored match (2–4 players) uses the first N, where N is the Rounds setting (default 10, up to 25). Answers stay on your device — players never see the key.</p>
+      </div>
+      <div class="card">
+        <div class="label">Settings</div>
+        <div class="settings">
+          <div style="flex:1"><div class="label">Seconds / question</div><input type="number" id="roundSecs" value="30" min="5" max="120"></div>
+          <div style="flex:1"><div class="label">Rounds (2–4 players)</div><input type="number" id="roundsInput" value="10" min="3" max="25"></div>
+        </div>
+        <div style="margin-top:14px"><div class="label">If several get it wrong</div>
+          <select id="wrongMode">
+            <option value="all">Everyone who's wrong goes out</option>
+            <option value="slowest">Only the slowest wrong goes out</option>
+            <option value="fastest">Only the first/rushed wrong goes out</option>
+          </select>
+        </div>
+        <button class="btn-primary" id="startBtn" style="width:100%;padding:16px;margin-top:20px" disabled>Start match</button>
+        <p class="hint" id="startHint">Need at least 2 players in the lobby to start.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- GAME (shared by host + players) -->
+  <section id="screen-game" class="screen">
+    <div id="hostDropBanner" style="display:none;background:rgba(255,84,112,.14);border:1px solid var(--danger);color:var(--text);border-radius:12px;padding:10px 14px;margin-bottom:12px;text-align:center;font-size:.92rem">Waiting for the host to reconnect… the game will continue automatically when they're back.</div>
+    <div class="roomstrip">
+      <div class="roomcode"><span class="k">Room</span><span class="v" id="gameCode">----</span></div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <span class="clock" id="seriesTag" style="display:none;border-color:var(--gold)"><span class="k" style="color:var(--gold)">Final</span><span class="v" id="seriesTagVal">Game</span></span>
+        <div class="clock" id="gameClock"><span class="k">Round</span><span class="v" id="gameClockVal">–</span></div>
+        <button class="icon-btn" id="gameHelp" aria-label="How to play" title="How to play">?</button>
+        <button class="icon-btn host-only" id="gameInvite">Invite</button>
+        <button class="icon-btn" id="muteBtn" title="Mute" aria-label="Toggle sound">🔊</button>
+        <button class="icon-btn" id="gameQuit">Leave</button>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div class="qcard">
+        <div class="qnum" id="qNum">Waiting…</div>
+        <p class="qtext" id="qText">Waiting for the host to start.</p>
+        <div class="reveal-ans" id="revealAns"><div class="k">Correct answer</div><div class="a" id="revealAnsText"></div></div>
+      </div>
+      <div class="ring-wrap">
+        <div class="ring" id="ring">
+          <svg width="170" height="170" viewBox="0 0 200 200">
+            <circle class="track" cx="100" cy="100" r="88" fill="none" stroke-width="14"/>
+            <circle class="prog" id="ringProg" cx="100" cy="100" r="88" fill="none" stroke-width="14" stroke-dasharray="552.92" stroke-dashoffset="0"/>
+          </svg>
+          <div class="num" id="ringNum">–</div>
+        </div>
+        <div class="round-ctrls host-only-f" style="flex-direction:column">
+          <button class="btn-primary" id="nextBtn" disabled>Next question →</button>
+          <button class="btn-ghost" id="endRoundBtn" style="padding:11px">End round now</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- player's own answer box -->
+    <div class="youranswer">
+      <div class="label">Your answer</div>
+      <div class="ya-row">
+        <input type="text" id="yaInput" placeholder="Type your answer…" autocomplete="off">
+        <button class="btn-primary" id="yaSubmit">Submit</button>
+      </div>
+      <div class="ya-state" id="yaState"></div>
+      <div class="mc-wrap" id="mcWrap">
+        <div class="mc-head" id="mcHead">Stuck? Pick one</div>
+        <div class="mc-grid" id="mcGrid"></div>
+      </div>
+    </div>
+
+    <div class="reasonbar" id="reasonBar"></div>
+    <div class="pickbar" id="pickBar">⏱ Time's up — host can tap a player to crown them, or hit "Crown fastest" to decide on recent answer speed.</div>
+
+    <div class="roster">
+      <div class="roster-head">
+        <h3>Still in &nbsp;·&nbsp; <span class="alive-count" id="aliveCount">0</span> remaining</h3>
+        <h3 id="rosterHint" style="color:var(--muted)"></h3>
+      </div>
+      <div class="players" id="players"></div>
+    </div>
+  </section>
+
+  <!-- WINNER -->
+  <section id="screen-win" class="screen">
+    <div class="champ-eyebrow">🏆 Winner Stays On</div>
+    <h1 class="champ-name" id="champName">—</h1>
+    <div class="winner-stamp" id="winnerStamp">Winner</div>
+    <p class="champ-sub" id="champSub"></p>
+    <div id="seriesLine" style="margin-top:8px;min-height:1.2em;font-weight:500;color:var(--gold)"></div>
+    <div id="winCountdown" class="hint" style="margin-top:6px;min-height:1.2em"></div>
+    <div id="winRanking" style="margin:18px auto 0;max-width:360px;text-align:left"></div>
+    <div class="win-actions host-only-f" style="justify-content:center">
+      <button class="btn-primary" id="rematchBtn" style="padding:15px 32px">Rematch</button>
+      <button class="btn-ghost" id="closeBtn" style="padding:15px 28px">Close room</button>
+    </div>
+    <div id="selfPlayActions" style="display:none;justify-content:center;gap:12px;margin-top:18px">
+      <button class="btn-primary" id="playAgainBtn" style="padding:15px 32px">Play again</button>
+      <button class="btn-ghost" id="quitWinBtn" style="padding:15px 28px">Leave</button>
+    </div>
+  </section>
+
+  <footer>
+    Winner Stays On · real-time icebreaker · secured with anonymous sign-in.<br>
+    Created by Edward Rook. Rooms are private to people with the code and are deleted when the host leaves.
+  </footer>
+</div>
+
+<script>
+/* =================================================================
+   1) PASTE YOUR FIREBASE CONFIG HERE
+   console.firebase.google.com → your project → Project settings →
+   "Your apps" → Web app → copy the firebaseConfig object.
+   You only need databaseURL + apiKey + projectId for this to work.
+==================================================================*/
+var FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDkTwTBKhmJvLdHPyJja-naS0SgEmuEFCE",
+  authDomain: "personal-icebreaker-game.firebaseapp.com",
+  databaseURL: "https://personal-icebreaker-game-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "personal-icebreaker-game",
+  storageBucket: "personal-icebreaker-game.firebasestorage.app",
+  messagingSenderId: "317458090020",
+  appId: "1:317458090020:web:a4945490c397b957c1b0b1"
+};
+/* ============================================================== */
+
+(function(){
+  "use strict";
+  var $=function(id){return document.getElementById(id);};
+  function show(s){["landing","lobby","game","win"].forEach(function(x){$("screen-"+x).classList.toggle("active",x===s);});}
+  function fmt(t){t=Math.max(0,Math.ceil(t));var m=Math.floor(t/60),s=t%60;return (m<10?"0":"")+m+":"+(s<10?"0":"")+s;}
+  function escapeHtml(s){return (s||"").replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c];});}
+
+  // ---- firebase init ----
+  var db=null, configOK=false;
+  try{
+    if(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.apiKey!=="PASTE_API_KEY" && FIREBASE_CONFIG.databaseURL && FIREBASE_CONFIG.databaseURL.indexOf("PASTE")<0){
+      firebase.initializeApp(FIREBASE_CONFIG);
+      db=firebase.database();
+      configOK=true;
+      // sign in anonymously straight away so a secure token is ready by the time
+      // the player clicks Host/Join. No personal data — just an anonymous identity.
+      firebase.auth().onAuthStateChanged(function(user){ if(user){ authUid=user.uid; tryRestoreSession(); } });
+      firebase.auth().signInAnonymously().catch(function(e){ console.error("Auth error",e); });
+    }
+  }catch(e){ console.error(e); }
+  if(!configOK){
+    var w=$("setupWarn");w.classList.add("show");
+    w.innerHTML="<b>Almost there — add your Firebase config.</b> Open this file, find the <code>FIREBASE_CONFIG</code> block near the bottom, and paste your project's config (especially <code>databaseURL</code> and <code>apiKey</code>). Until then, online play is disabled.";
+    $("hostBtn").disabled=true;$("joinBtn").disabled=true;
+  }
+
+  var SV = configOK ? firebase.database.ServerValue : {TIMESTAMP:0};
+
+  // ---- server clock offset (for fair countdowns) ----
+  var serverOffset=0;
+  if(configOK){ db.ref(".info/serverTimeOffset").on("value",function(s){serverOffset=s.val()||0;}); }
+  function serverNow(){ return Date.now()+serverOffset; }
+
+  // ---- anonymous auth token ----
+  var authUid=null;
+  function withAuth(fn){
+    if(authUid){ fn(authUid); return; }
+    if(!configOK) return;
+    firebase.auth().signInAnonymously().then(function(c){ authUid=c.user.uid; fn(authUid); })
+      .catch(function(e){ console.error(e); alert("Couldn't connect securely — please refresh and try again. (Tip: enable Anonymous sign-in in Firebase → Authentication.)"); });
+  }
+
+  // ---- session persistence: lets a closed/refreshed tab rejoin the same room ----
+  function saveSession(){ try{ if(role&&roomCode) localStorage.setItem("wso_session", JSON.stringify({code:roomCode, role:role, name:myName||null, eng:amEngine?1:0, sp:selfPlay?1:0, ts:Date.now()})); }catch(e){} }
+  function clearSession(){ try{ localStorage.removeItem("wso_session"); }catch(e){} }
+  function loadSession(){ try{ var s=localStorage.getItem("wso_session"); return s?JSON.parse(s):null; }catch(e){ return null; } }
+  var restoreTried=false;
+  function tryRestoreSession(){
+    if(restoreTried||role||!configOK) return; restoreTried=true;
+    var s=loadSession(); if(!s||!s.code) return;
+    if(s.ts && (Date.now()-s.ts) > 6*3600*1000){ clearSession(); return; }   // older than 6h — don't auto-rejoin
+    db.ref("rooms/"+s.code+"/meta").get().then(function(snap){
+      if(!snap.exists()){ clearSession(); return; }            // the room no longer exists
+      var meta=snap.val();
+      if(meta.winner){ clearSession(); return; }               // that game already finished
+      if(s.role==="host"){
+        if(meta.hostId!==authUid){ clearSession(); return; }   // not this device's room anymore
+        role="host"; amEngine=true; document.body.classList.add("role-host"); var hb0=loadBank(s.code); if(hb0){questionBank=hb0;} else {fillRandomQuestions();}
+        roomCode=s.code; myId=authUid;
+        refMeta=db.ref("rooms/"+roomCode+"/meta");
+        refPlayers=db.ref("rooms/"+roomCode+"/players");
+        refMeta.update({hostConnected:true});
+        refMeta.child("hostConnected").onDisconnect().set(false);
+        $("lobbyCode").textContent=roomCode; $("gameCode").textContent=roomCode;
+        attachListeners();
+      } else {
+        role="player"; document.body.classList.add("role-player");
+        if(s.eng){ amEngine=true; selfPlay=!!s.sp; var pb0=loadBank(s.code); if(pb0){questionBank=pb0;} else {fillRandomQuestions();} }
+        roomCode=s.code; myId=authUid; myName=s.name||"Player";
+        refMeta=db.ref("rooms/"+roomCode+"/meta");
+        refPlayers=db.ref("rooms/"+roomCode+"/players");
+        if(amEngine){ refMeta.update({hostConnected:true}); refMeta.child("hostConnected").onDisconnect().set(false); }
+        var me=refPlayers.child(myId);
+        me.get().then(function(ps){
+          if(ps.exists()){ me.update({connected:true}); }       // record preserved → resume with same alive status
+          else { var late=(meta.state&&meta.state!=="lobby"); me.set({name:myName, alive:!late, spectator:late?true:null, connected:true, joinedAt:SV.TIMESTAMP}); }
+          me.onDisconnect().update({connected:false});
+        });
+        $("gameCode").textContent=roomCode;
+        attachListeners();
+      }
+    }).catch(function(e){ console.error(e); });
+  }
+
+  // ---- offensive name filter (first-layer; client side) ----
+  var BANNED = ["fuck","shit","bitch","cunt","bastard","dick","cock","pussy","slut","whore","nigger","nigga","faggot","fag","retard","spastic","wank","twat","prick","arsehole","asshole","nazi","rape","rapist","kike","spic","chink","tranny","paki","coon","wog","dyke","molest","pedo","paedo","kkk","hitler"];
+  function nameIsClean(name){
+    var n=(name||"").toLowerCase();
+    n=n.replace(/0/g,"o").replace(/1/g,"i").replace(/3/g,"e").replace(/4/g,"a").replace(/5/g,"s").replace(/7/g,"t").replace(/\$/g,"s").replace(/@/g,"a"); // basic leetspeak first
+    n=n.replace(/[^a-z]/g,"");                                                                       // then strip spaces/symbols
+    for(var i=0;i<BANNED.length;i++){ if(n.indexOf(BANNED[i])>=0) return false; }
+    return true;
+  }
+
+  // ---- audio ----
+  var muted=false, actx=null;
+  function beep(f,d,v){if(muted)return;try{if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)();var o=actx.createOscillator(),g=actx.createGain();o.type="square";o.frequency.value=f;g.gain.value=v||0.07;o.connect(g);g.connect(actx.destination);o.start();g.gain.exponentialRampToValueAtTime(0.0001,actx.currentTime+d);o.stop(actx.currentTime+d);}catch(e){}}
+  $("muteBtn").onclick=function(){muted=!muted;$("muteBtn").textContent=muted?"🔇":"🔊";};
+
+  // guard against accidentally refreshing/closing the tab mid-game (a host
+  // refresh would otherwise tear the room down). Only fires while in a room
+  // and not on the winner screen.
+  window.addEventListener("beforeunload",function(e){
+    if(role && roomCode && (!metaCache || metaCache.state!=="done")){ e.preventDefault(); e.returnValue=""; return ""; }
+  });
+
+  // ---- shared state ----
+  var role=null, roomCode=null, myId=null, myName=null;
+  var seriesDecks=null;         // 1v1 best-of series: remaining (unused) questions per tier, dealt across rematches
+  var hostGoneSince=null;       // when the engine's device dropped during an active game (for a graceful timeout)
+  var rematchInFlight=false;     // guards against a double rematch when both players tap Play again at once
+  var iRequestedRematch=false;   // 1v1 non-engine player asked for a rematch; used to show "host declined" if the room then closes
+  function buildSeriesDecks(){ var p=decodePool(); seriesDecks={ easy:shuffle((p.easy||[]).slice()), medium:shuffle((p.medium||[]).slice()), hard:shuffle((p.hard||[]).slice()) }; }
+  function deckRemaining(){ return seriesDecks ? (seriesDecks.easy.length+seriesDecks.medium.length+seriesDecks.hard.length) : 0; }
+  function dealSeriesGame(rounds){                 // deal one game's questions (easy→hard ramp), removing them from the series pool
+    if(!seriesDecks) buildSeriesDecks();
+    var base=Math.floor(rounds/3), rem=rounds%3, want=[base+(rem>0?1:0), base+(rem>1?1:0), base];
+    var tiers=["easy","medium","hard"], out=[];
+    tiers.forEach(function(t,i){ out=out.concat(seriesDecks[t].splice(0, Math.min(want[i], seriesDecks[t].length))); });
+    return out;
+  }
+  var amEngine=false;           // true on the client that runs the game (host, or the 1v1 creator)
+  var selfPlay=false;           // true in hostless 1v1 mode
+  var selfPlayStarting=false;
+  var questionBank=[];               // host only: [{q, answer|null}]
+  var metaCache=null, playersCache={}, subsCache={};
+  var refMeta=null, refPlayers=null, refSubs=null, refOff=[];
+  var resolving=false, lastQIndexWatched=-1;
+  var RING_LEN=2*Math.PI*88;
+  var speedHistory={};          // host only: { playerId: [elapsedMs,...] } across rounds
+  var scoreboard={};            // host only: { playerId: {correct, time} } for two-player score mode
+  var questionsAreAuto=false;   // host only: did the question box still hold the auto-randomised set at start?
+  var gameModeNow="elim";       // host only: "score" (2-4 players) or "elim" (5+)
+  var mcPhase=0, mcRoundIdx=-1; // player only: 0=hidden, 4=four options, 2=two options
+  var lastRoundSeen=-1;         // player only: detect a fresh answer round
+
+  function rnd(n){var c="ABCDEFGHJKMNPQRSTUVWXYZ23456789",s="";for(var i=0;i<n;i++)s+=c[Math.floor(Math.random()*c.length)];return s;}
+  function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
+  function shuffle(arr){for(var i=arr.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=arr[i];arr[i]=arr[j];arr[j]=t;}return arr;}
+
+  // host only: build shuffled multiple-choice options for a question.
+  // The correct answer is hidden among distractors pulled from OTHER questions'
+  // answers. Nothing flags which option is correct, so this is safe to broadcast.
+  function buildOptions(item,qIndex){
+    if(!item||!item.answer) return null;                       // speed-only questions get no options
+    var correct=item.answer.split("/")[0].trim();
+    if(!correct) return null;
+    var pool=[];
+    questionBank.forEach(function(q,i){
+      if(i===qIndex||!q.answer) return;
+      var a=q.answer.split("/")[0].trim();
+      if(a && a.toLowerCase()!==correct.toLowerCase() && pool.map(function(x){return x.toLowerCase();}).indexOf(a.toLowerCase())<0) pool.push(a);
+    });
+    shuffle(pool);
+    var distractors=pool.slice(0,3);
+    if(!distractors.length) return null;                       // need at least one alternative to offer a choice
+    var opts=shuffle([correct].concat(distractors));
+    var correctIdx=opts.indexOf(correct);
+    // narrowed pair shown at the 15s mark = correct + one distractor (order sorted so position never hints the answer)
+    var others=[];for(var k=0;k<opts.length;k++){if(k!==correctIdx)others.push(k);}
+    var keepDistractor=others[Math.floor(Math.random()*others.length)];
+    var narrow=[correctIdx,keepDistractor].sort(function(a,b){return a-b;});
+    return {opts:opts,narrow:narrow};
+  }
+
+  // default questions — stored encoded so the answer key is NOT sitting in
+  // plain text in the page source. Decoded into the textarea ONLY when this
+  // device becomes the host (players never load or download it).
+  // NOTE: this is deterrence against casual snooping, not real security — see
+  // the note to self at the foot of this file about server-side checking.
+  var POOL_B64="eyJlYXN5IjogWyJIb3cgbWFueSBjb2xvdXJzIGFyZSBpbiBhIHJhaW5ib3c/IHwgNyAvIHNldmVuIiwgIldoYXQgY29sb3VyIGRvIHlvdSBnZXQgYnkgbWl4aW5nIGJsdWUgYW5kIHllbGxvdz8gfCBHcmVlbiIsICJXaGF0IGNvbG91ciBkbyB5b3UgZ2V0IGJ5IG1peGluZyByZWQgYW5kIHdoaXRlPyB8IFBpbmsiLCAiV2hhdCBjb2xvdXIgZG8geW91IGdldCBieSBtaXhpbmcgcmVkIGFuZCBibHVlPyB8IFB1cnBsZSIsICJXaGF0IGlzIGZyb3plbiB3YXRlciBjYWxsZWQ/IHwgSWNlIiwgIldoYXQgZmFsbHMgZnJvbSBjbG91ZHMgd2hlbiBpdCByYWlucz8gfCBSYWluIC8gd2F0ZXIiLCAiV2hhdCBkbyBiZWVzIG1ha2U/IHwgSG9uZXkiLCAiV2hhdCBkbyBjb3dzIGRyaW5rPyB8IFdhdGVyIiwgIldoYXQgZG8gY2F0ZXJwaWxsYXJzIHR1cm4gaW50bz8gfCBCdXR0ZXJmbGllcyAvIGJ1dHRlcmZseSIsICJXaGljaCBhbmltYWwgaXMga25vd24gYXMgdGhlIEtpbmcgb2YgdGhlIEp1bmdsZT8gfCBMaW9uIiwgIldoaWNoIGFuaW1hbCBpcyBrbm93biBhcyBtYW4ncyBiZXN0IGZyaWVuZD8gfCBEb2ciLCAiV2hhdCBpcyB0aGUgbGFyZ2VzdCBsYW5kIGFuaW1hbD8gfCBFbGVwaGFudCAvIEFmcmljYW4gZWxlcGhhbnQiLCAiV2hhdCBpcyB0aGUgbGFyZ2VzdCBtYW1tYWwgaW4gdGhlIHdvcmxkPyB8IEJsdWUgd2hhbGUiLCAiV2hhdCBpcyB0aGUgdGFsbGVzdCBhbmltYWwgaW4gdGhlIHdvcmxkPyB8IEdpcmFmZmUiLCAiV2hpY2ggYmlyZCBpcyBmYW1vdXMgZm9yIG5vdCBiZWluZyBhYmxlIHRvIGZseSBhbmQgbGl2ZXMgaW4gQW50YXJjdGljYT8gfCBQZW5ndWluIiwgIkhvdyBtYW55IGxlZ3MgZG9lcyBhIHNwaWRlciBoYXZlPyB8IDggLyBlaWdodCIsICJIb3cgbWFueSBsZWdzIGRvZXMgYW4gaW5zZWN0IGhhdmU/IHwgNiAvIHNpeCIsICJXaGF0IGlzIGEgYmFieSBkb2cgY2FsbGVkPyB8IFB1cHB5IiwgIldoYXQgaXMgYSBiYWJ5IGNhdCBjYWxsZWQ/IHwgS2l0dGVuIiwgIldoYXQgaXMgYSBiYWJ5IGNvdyBjYWxsZWQ/IHwgQ2FsZiIsICJXaGF0IGlzIGEgYmFieSBzaGVlcCBjYWxsZWQ/IHwgTGFtYiIsICJXaGF0IGlzIGEgZ3JvdXAgb2Ygd29sdmVzIGNhbGxlZD8gfCBQYWNrIiwgIldoYXQgc291bmQgZG9lcyBhIGR1Y2sgbWFrZT8gfCBRdWFjayIsICJIb3cgbWFueSBkYXlzIGFyZSB0aGVyZSBpbiBhIHdlZWs/IHwgNyAvIHNldmVuIiwgIkhvdyBtYW55IG1vbnRocyBhcmUgdGhlcmUgaW4gYSB5ZWFyPyB8IDEyIC8gdHdlbHZlIiwgIkhvdyBtYW55IG1pbnV0ZXMgYXJlIGluIGFuIGhvdXI/IHwgNjAgLyBzaXh0eSIsICJIb3cgbWFueSBzZWNvbmRzIGFyZSBpbiBhIG1pbnV0ZT8gfCA2MCAvIHNpeHR5IiwgIkhvdyBtYW55IGhvdXJzIGFyZSBpbiBhIGRheT8gfCAyNCAvIHR3ZW50eSBmb3VyIiwgIkhvdyBtYW55IGRheXMgYXJlIGluIGEgbGVhcCB5ZWFyPyB8IDM2NiIsICJIb3cgbWFueSBzaWRlcyBkb2VzIGEgdHJpYW5nbGUgaGF2ZT8gfCAzIC8gdGhyZWUiLCAiSG93IG1hbnkgc2lkZXMgZG9lcyBhIHNxdWFyZSBoYXZlPyB8IDQgLyBmb3VyIiwgIkhvdyBtYW55IHNpZGVzIGRvZXMgYSBoZXhhZ29uIGhhdmU/IHwgNiAvIHNpeCIsICJIb3cgbWFueSB3aGVlbHMgZG9lcyBhIHN0YW5kYXJkIGNhciBoYXZlPyB8IDQgLyBmb3VyIiwgIkhvdyBtYW55IHdoZWVscyBkb2VzIGEgYmljeWNsZSBoYXZlPyB8IDIgLyB0d28iLCAiV2hhdCBpcyB0aGUgb3Bwb3NpdGUgb2YgaG90PyB8IENvbGQiLCAiV2hhdCBpcyB0aGUgb3Bwb3NpdGUgb2YgdXA/IHwgRG93biIsICJXaGF0IGlzIHRoZSBvcHBvc2l0ZSBvZiBkYXk/IHwgTmlnaHQiLCAiV2hhdCBpcyB0aGUgb3Bwb3NpdGUgb2YgYmlnPyB8IFNtYWxsIC8gbGl0dGxlIiwgIldoYXQgaXMgdGhlIG9wcG9zaXRlIG9mIGZhc3Q/IHwgU2xvdyIsICJXaGF0IGlzIHRoZSBmaXJzdCBtb250aCBvZiB0aGUgeWVhcj8gfCBKYW51YXJ5IiwgIldoYXQgaXMgdGhlIGxhc3QgbW9udGggb2YgdGhlIHllYXI/IHwgRGVjZW1iZXIiLCAiV2hpY2ggc2Vhc29uIGNvbWVzIGFmdGVyIHdpbnRlcj8gfCBTcHJpbmciLCAiV2hpY2ggc2Vhc29uIGlzIHRoZSBob3R0ZXN0PyB8IFN1bW1lciIsICJPbiB3aGljaCBkYXkgZG9lcyB0aGUgd2Vla2VuZCBzdGFydCBmb3IgbW9zdCBwZW9wbGU/IHwgU2F0dXJkYXkiLCAiV2hhdCBpcyB0aGUgY2FwaXRhbCBjaXR5IG9mIEZyYW5jZT8gfCBQYXJpcyIsICJXaGF0IGlzIHRoZSBjYXBpdGFsIGNpdHkgb2YgRW5nbGFuZD8gfCBMb25kb24iLCAiV2hhdCBpcyB0aGUgY2FwaXRhbCBjaXR5IG9mIEl0YWx5PyB8IFJvbWUiLCAiV2hhdCBpcyB0aGUgY2FwaXRhbCBjaXR5IG9mIFNwYWluPyB8IE1hZHJpZCIsICJXaGF0IGlzIHRoZSBjYXBpdGFsIGNpdHkgb2YgdGhlIFVuaXRlZCBTdGF0ZXM/IHwgV2FzaGluZ3RvbiBEQyAvIFdhc2hpbmd0b24iLCAiV2hhdCBpcyB0aGUgY2FwaXRhbCBjaXR5IG9mIEphcGFuPyB8IFRva3lvIiwgIldoYXQgaXMgdGhlIGNhcGl0YWwgY2l0eSBvZiBHZXJtYW55PyB8IEJlcmxpbiIsICJJbiB3aGljaCBjb3VudHJ5IGlzIHRoZSBFaWZmZWwgVG93ZXI/IHwgRnJhbmNlIiwgIkluIHdoaWNoIGNvdW50cnkgYXJlIHRoZSBweXJhbWlkcyBvZiBHaXphPyB8IEVneXB0IiwgIkluIHdoaWNoIGNvdW50cnkgaXMgQmlnIEJlbj8gfCBFbmdsYW5kIC8gVW5pdGVkIEtpbmdkb20gLyBVSyIsICJXaGljaCBjb3VudHJ5IGlzIHNoYXBlZCBsaWtlIGEgYm9vdD8gfCBJdGFseSIsICJXaGF0IGlzIHRoZSBsYXJnZXN0IG9jZWFuIG9uIEVhcnRoPyB8IFBhY2lmaWMgLyBQYWNpZmljIE9jZWFuIiwgIkhvdyBtYW55IGNvbnRpbmVudHMgYXJlIHRoZXJlIG9uIEVhcnRoPyB8IDcgLyBzZXZlbiIsICJXaGljaCBwbGFuZXQgZG8gd2UgbGl2ZSBvbj8gfCBFYXJ0aCIsICJXaGljaCBzdGFyIGlzIGF0IHRoZSBjZW50cmUgb2Ygb3VyIHNvbGFyIHN5c3RlbT8gfCBUaGUgU3VuIC8gU3VuIiwgIldoYXQgZG8gd2UgY2FsbCB0aGUgbmF0dXJhbCBzYXRlbGxpdGUgdGhhdCBvcmJpdHMgRWFydGg/IHwgVGhlIE1vb24gLyBNb29uIiwgIldoYXQgc2hhcGUgaXMgdGhlIHBsYW5ldCBFYXJ0aD8gfCBSb3VuZCAvIHNwaGVyZSIsICJXaGF0IGdhcyBkbyBodW1hbnMgbmVlZCB0byBicmVhdGhlIHRvIHN0YXkgYWxpdmU/IHwgT3h5Z2VuIiwgIldoYXQgaXMgSDJPIG1vcmUgY29tbW9ubHkga25vd24gYXM/IHwgV2F0ZXIiLCAiV2hhdCBkbyBwbGFudHMgbmVlZCBmcm9tIHRoZSBzdW4gdG8gZ3Jvdz8gfCBMaWdodCAvIHN1bmxpZ2h0IiwgIldoYXQgaXMgdGhlIGdyZWVuIHN1YnN0YW5jZSBpbiBwbGFudCBsZWF2ZXMgY2FsbGVkPyB8IENobG9yb3BoeWxsIiwgIkhvdyBtYW55IGxlZ3MgZG9lcyBhIGhvcnNlIGhhdmU/IHwgNCAvIGZvdXIiLCAiV2hhdCBwYXJ0IG9mIHRoZSBib2R5IGRvIHlvdSB1c2UgdG8gc2VlPyB8IEV5ZXMgLyBleWUiLCAiV2hhdCBwYXJ0IG9mIHRoZSBib2R5IGRvIHlvdSB1c2UgdG8gaGVhcj8gfCBFYXJzIC8gZWFyIiwgIldoYXQgcGFydCBvZiB0aGUgYm9keSBwdW1wcyBibG9vZD8gfCBIZWFydCIsICJIb3cgbWFueSBmaW5nZXJzIGFyZSBvbiBvbmUgaHVtYW4gaGFuZD8gfCA1IC8gZml2ZSIsICJIb3cgbWFueSB0b2VzIGRvZXMgYSBwZXJzb24gdXN1YWxseSBoYXZlIGluIHRvdGFsPyB8IDEwIC8gdGVuIiwgIldoYXQgYXJlIHlvdXIgYm9uZXMgY29ubmVjdGVkIHRvIHRoYXQgbGV0cyB5b3UgbW92ZT8gfCBNdXNjbGVzIC8gbXVzY2xlIiwgIldoYXQgY29sb3VyIGlzIGEgYmFuYW5hIHdoZW4gcmlwZT8gfCBZZWxsb3ciLCAiV2hhdCBjb2xvdXIgaXMgZ3Jhc3M/IHwgR3JlZW4iLCAiV2hhdCBjb2xvdXIgaXMgdGhlIHNreSBvbiBhIGNsZWFyIGRheT8gfCBCbHVlIiwgIldoYXQgZnJ1aXQgaXMgdHJhZGl0aW9uYWxseSBnaXZlbiB0byB0ZWFjaGVycz8gfCBBcHBsZSIsICJXaGljaCBmcnVpdCBpcyB5ZWxsb3cgYW5kIGN1cnZlZD8gfCBCYW5hbmEiLCAiV2hhdCB2ZWdldGFibGUgbWFrZXMgeW91IGNyeSB3aGVuIHlvdSBjdXQgaXQ/IHwgT25pb24iLCAiV2hhdCBkcmluayBpcyBtYWRlIGZyb20gYmVhbnMgYW5kIGlzIG9mdGVuIGRydW5rIGluIHRoZSBtb3JuaW5nPyB8IENvZmZlZSIsICJXaGF0IGZvb2QgZG8gSXRhbGlhbnMgZmFtb3VzbHkgdG9wIHdpdGggY2hlZXNlIGFuZCB0b21hdG8/IHwgUGl6emEiLCAiV2hhdCBpcyB0aGUgbWFpbiBpbmdyZWRpZW50IGluIGJyZWFkPyB8IEZsb3VyIiwgIldoYXQgc3dlZXQgZm9vZCBkbyBiZWVzIGhlbHAgdXMgbWFrZT8gfCBIb25leSIsICJXaGF0IGZyb3plbiBkZXNzZXJ0IGNvbWVzIGluIGZsYXZvdXJzIGxpa2UgdmFuaWxsYSBhbmQgY2hvY29sYXRlPyB8IEljZSBjcmVhbSIsICJXaGljaCBtZWFsIGRvIHlvdSBlYXQgaW4gdGhlIG1vcm5pbmc/IHwgQnJlYWtmYXN0IiwgIldoYXQgaG90IGRyaW5rIGlzIG1hZGUgYnkgc3RlZXBpbmcgbGVhdmVzIGluIHdhdGVyPyB8IFRlYSIsICJIb3cgbWFueSBwbGF5ZXJzIGFyZSBvbiBhIGZvb3RiYWxsIChzb2NjZXIpIHRlYW0gb24gdGhlIHBpdGNoPyB8IDExIC8gZWxldmVuIiwgIkluIHdoaWNoIHNwb3J0IGRvIHlvdSBzY29yZSBhIHRyeT8gfCBSdWdieSIsICJJbiB3aGljaCBzcG9ydCBtaWdodCB5b3Ugc2VydmUgYW4gYWNlPyB8IFRlbm5pcyIsICJXaGF0IHBpZWNlIG9mIGVxdWlwbWVudCBkbyB5b3UgaGl0IGEgdGVubmlzIGJhbGwgd2l0aD8gfCBSYWNrZXQgLyByYWNxdWV0IiwgIkluIGZvb3RiYWxsLCB3aGF0IGlzIGl0IGNhbGxlZCB3aGVuIHRoZSBiYWxsIGNyb3NzZXMgdGhlIGdvYWwgbGluZT8gfCBHb2FsIiwgIkhvdyBtYW55IGhvbGVzIGFyZSB0aGVyZSBvbiBhIGZ1bGwgZ29sZiBjb3Vyc2U/IHwgMTggLyBlaWdodGVlbiIsICJXaGF0IGNvbG91ciBiZWx0IHJlcHJlc2VudHMgYSBiZWdpbm5lciBpbiBtYW55IG1hcnRpYWwgYXJ0cz8gfCBXaGl0ZSIsICJXaGljaCBzcG9ydCBpcyBwbGF5ZWQgYXQgV2ltYmxlZG9uPyB8IFRlbm5pcyIsICJXaGF0IGRvIHlvdSBjYWxsIHRoZSBwZXJzb24gd2hvIHJlZmVyZWVzIGEgdGVubmlzIG1hdGNoIGZyb20gYSBoaWdoIGNoYWlyPyB8IFVtcGlyZSIsICJXaGljaCBpbnN0cnVtZW50IGhhcyBibGFjayBhbmQgd2hpdGUga2V5cz8gfCBQaWFubyIsICJIb3cgbWFueSBzdHJpbmdzIGRvZXMgYSBzdGFuZGFyZCBndWl0YXIgaGF2ZT8gfCA2IC8gc2l4IiwgIldoYXQgaW5zdHJ1bWVudCBkbyB5b3UgYmxvdyBpbnRvIGFuZCBoYXMga2V5cyB5b3UgcHJlc3MsIHVzZWQgaW4gamF6ej8gfCBTYXhvcGhvbmUiLCAiV2hhdCBkbyB5b3UgY2FsbCBhIGdyb3VwIG9mIG11c2ljaWFucyB3aG8gcGxheSB0b2dldGhlcj8gfCBCYW5kIC8gb3JjaGVzdHJhIiwgIkhvdyBtYW55IG11c2ljaWFucyBhcmUgaW4gYSBxdWFydGV0PyB8IDQgLyBmb3VyIiwgIldoaWNoIGNvbXBhbnkgbWFrZXMgdGhlIGlQaG9uZT8gfCBBcHBsZSIsICJXaGF0IGRvZXMgdGhlIGJyYW5kIGxvZ28gb2YgYSBiaXR0ZW4gYXBwbGUgcmVwcmVzZW50PyB8IEFwcGxlIiwgIldoYXQgZG8geW91IGNhbGwgYSBtb3Zpbmcgc3RhaXJjYXNlPyB8IEVzY2FsYXRvciIsICJXaGF0IGRvIHlvdSBjYWxsIGEgYm94IHRoYXQga2VlcHMgZm9vZCBjb2xkIGluIHlvdXIga2l0Y2hlbj8gfCBGcmlkZ2UgLyByZWZyaWdlcmF0b3IiLCAiV2hhdCBtYWNoaW5lIHdhc2hlcyB5b3VyIGNsb3RoZXM/IHwgV2FzaGluZyBtYWNoaW5lIiwgIldoYXQgZG8geW91IGNhbGwgdGhlIGRldmljZSB1c2VkIHRvIHRlbGwgdGhlIHRpbWUgb24geW91ciB3cmlzdD8gfCBXYXRjaCIsICJXaGF0IHdyaXRpbmcgdG9vbCB1c2VzIGluayBhbmQgaXMgbm90IGEgcGVuY2lsPyB8IFBlbiIsICJXaGF0IGRvIHlvdSBjYWxsIGEgYm9vayBvZiBtYXBzPyB8IEF0bGFzIiwgIldoYXQgaXMgdGhlIG5hbWUgZm9yIGEgcGVyc29uIHdobyBmbGllcyBhIHBsYW5lPyB8IFBpbG90IiwgIldoYXQgZG8geW91IGNhbGwgYSBkb2N0b3IgZm9yIGFuaW1hbHM/IHwgVmV0IC8gdmV0ZXJpbmFyaWFuIiwgIldoYXQgZG8geW91IGNhbGwgYSBwZXJzb24gd2hvIGRlbGl2ZXJzIGxldHRlcnM/IHwgUG9zdG1hbiAvIG1haWwgY2FycmllciAvIHBvc3RhbCB3b3JrZXIiLCAiV2hvIGZpZ2h0cyBmaXJlcyBhcyB0aGVpciBqb2I/IHwgRmlyZWZpZ2h0ZXIgLyBmaXJlbWFuIiwgIldoYXQgaXMgdGhlIG5hbWUgZm9yIGEgYmFieSB0aGF0IGhhcyBqdXN0IGJlZW4gYm9ybj8gfCBOZXdib3JuIC8gYmFieSIsICJXaGF0IGRvIHdlIGNhbGwgZnJvemVuIHJhaW4/IHwgSGFpbCAvIHNub3ciLCAiV2hhdCBkbyB5b3Ugb3BlbiB0byBsZXQgbGlnaHQgaW50byBhIHJvb20gdGhyb3VnaCBhIHdhbGw/IHwgV2luZG93IiwgIldoYXQgZG8geW91IGNhbGwgdGhlIGtpbmcgb3IgcXVlZW4ncyBob21lPyB8IFBhbGFjZSAvIGNhc3RsZSIsICJIb3cgbWFueSBsZWdzIGRvZXMgYSB0cmlwb2QgaGF2ZT8gfCAzIC8gdGhyZWUiLCAiV2hhdCBjb2xvdXIgYXJlIG1vc3Qgc2Nob29sIGJ1c2VzIGluIHRoZSBVbml0ZWQgU3RhdGVzPyB8IFllbGxvdyIsICJXaGF0IGlzIHRoZSBmYXN0ZXN0IGxhbmQgYW5pbWFsPyB8IENoZWV0YWgiLCAiV2hhdCBkbyB5b3UgY2FsbCBhIGhvdXNlIG1hZGUgb2YgaWNlIGFuZCBzbm93PyB8IElnbG9vIiwgIldoYXQgZG8geW91IGNhbGwgYSBsYXJnZSBncm91cCBvZiBmaXNoIHN3aW1taW5nIHRvZ2V0aGVyPyB8IFNjaG9vbCAvIHNob2FsIiwgIldoYXQgaXMgdGhlIG5hbWUgb2YgdGhlIGZhaXJ5IHRhbGUgY2hhcmFjdGVyIHdobyBsZWZ0IGEgZ2xhc3Mgc2xpcHBlcj8gfCBDaW5kZXJlbGxhIiwgIldoaWNoIHN1cGVyaGVybyBpcyBrbm93biBhcyB0aGUgQ2FwZWQgQ3J1c2FkZXIgYW5kIGxpdmVzIGluIEdvdGhhbT8gfCBCYXRtYW4iLCAiV2hhdCBjb2xvdXIgaXMgYXNzb2NpYXRlZCB3aXRoIFNhbnRhIENsYXVzJ3Mgc3VpdD8gfCBSZWQiLCAiT24gd2hhdCBob2xpZGF5IGRvIGNoaWxkcmVuIGNhcnZlIHB1bXBraW5zPyB8IEhhbGxvd2VlbiIsICJXaGF0IGRvIHlvdSBjYWxsIHRoZSB3aGl0ZSBmcm96ZW4gZmxha2VzIHRoYXQgZmFsbCBpbiB3aW50ZXI/IHwgU25vdyIsICJXaGF0IGlzIHRoZSBuYW1lIG9mIHRoZSBsb25nIHllbGxvdyB2ZWdldGFibGUgdGhhdCBncm93cyBvbiBhIGNvYj8gfCBDb3JuIC8gc3dlZXRjb3JuIC8gbWFpemUiLCAiV2hhdCBkb2VzIHRoZSBhY3JvbnltIERSWSBzdGFuZCBmb3IgaW4gcHJvZ3JhbW1pbmc/IHwgRG9uJ3QgUmVwZWF0IFlvdXJzZWxmIiwgIkluIFNjcnVtLCB3aGF0J3MgdGhlIHJlY29tbWVuZGVkIG1heGltdW0gbGVuZ3RoIG9mIHRoZSBkYWlseSBzdGFuZC11cD8gfCAxNSBtaW51dGVzIiwgIkluIFNjcnVtLCBob3cgbWFueSByb2xlcyBvciBhY2NvdW50YWJpbGl0aWVzIGFyZSB0aGVyZSBvbiBhIHRlYW0/IHwgMyAvIHRocmVlIiwgIkluIGEgdGVhbSwgd2hhdCBzaG9ydCBkYWlseSBtZWV0aW5nIGRvIG1hbnkgYWdpbGUgdGVhbXMgaG9sZCBzdGFuZGluZyB1cD8gfCBTdGFuZC11cCAvIGRhaWx5IHNjcnVtIiwgIldoYXQgZG9lcyB0aGUgJ3d3dycgc3RhbmQgZm9yIGF0IHRoZSBzdGFydCBvZiBhIHdlYiBhZGRyZXNzPyB8IFdvcmxkIFdpZGUgV2ViIiwgIldoYXQgZG8geW91IGNhbGwgdGhlIHBpY3R1cmUgaWNvbnMgeW91IHRhcCB0byBvcGVuIGFwcHMgb24gYSBwaG9uZT8gfCBJY29ucyAvIGFwcHMiLCAiV2hhdCBkb2VzIFBDIHN0YW5kIGZvcj8gfCBQZXJzb25hbCBDb21wdXRlciIsICJXaGF0IGtleSBkbyB5b3UgcHJlc3MgdG8gbWFrZSBhIGNhcGl0YWwgbGV0dGVyPyB8IFNoaWZ0IiwgIldoYXQgZG8geW91IGNhbGwganVuayBlbWFpbD8gfCBTcGFtIiwgIldoYXQgaXMgdGhlIG5hbWUgZm9yIGEgdmVyeSBzbWFsbCBwaWN0dXJlIHVzZWQgdG8gc2hvdyBlbW90aW9uIGluIHRleHRzPyB8IEVtb2ppIiwgIldoYXQgZG8geW91IGNhbGwgdGhlIGN1cnNvciBzeW1ib2wgeW91IG1vdmUgd2l0aCBhIG1vdXNlPyB8IFBvaW50ZXIgLyBhcnJvdyIsICJXaGF0IGlzIHR3byBwbHVzIHR3bz8gfCA0IC8gZm91ciIsICJXaGF0IGlzIHRlbiBtaW51cyB0aHJlZT8gfCA3IC8gc2V2ZW4iLCAiV2hhdCBpcyBmaXZlIHRpbWVzIHR3bz8gfCAxMCAvIHRlbiIsICJXaGF0IGlzIGhhbGYgb2Ygb25lIGh1bmRyZWQ/IHwgNTAgLyBmaWZ0eSIsICJXaGF0IGlzIHRoZSBudW1iZXIgYWZ0ZXIgbmluZXR5LW5pbmU/IHwgMTAwIC8gb25lIGh1bmRyZWQiLCAiV2hhdCBpcyB6ZXJvIG11bHRpcGxpZWQgYnkgYW55IG51bWJlcj8gfCAwIC8gemVybyIsICJIb3cgbWFueSB6ZXJvcyBhcmUgaW4gb25lIHRob3VzYW5kPyB8IDMgLyB0aHJlZSIsICJXaGF0IGRvIHlvdSBjYWxsIHRoZSBhbnN3ZXIgdG8gYW4gYWRkaXRpb24/IHwgU3VtIC8gdG90YWwiLCAiV2hhdCBkbyB5b3UgY2FsbCBhIHNoYXBlIHdpdGggbm8gY29ybmVycyBhbmQgbm8gc3RyYWlnaHQgZWRnZXM/IHwgQ2lyY2xlIiwgIldoaWNoIGlzIGxhcmdlciwgYSBraWxvbWV0cmUgb3IgYSBtZXRyZT8gfCBLaWxvbWV0cmUgLyBraWxvbWV0ZXIiLCAiV2hhdCBjb2xvdXIgaXMgYSByaXBlIHRvbWF0bz8gfCBSZWQiLCAiV2hhdCBjb2xvdXIgYXJlIG1vc3QgY2xvdWRzPyB8IFdoaXRlIiwgIldoYXQgZG8geW91IGNhbGwgYSBwZXJzb24gd2hvIHRlYWNoZXMgc3R1ZGVudHMgYXQgc2Nob29sPyB8IFRlYWNoZXIiLCAiV2hhdCBkbyB5b3UgY2FsbCBhIHBlcnNvbiB3aG8gY3V0cyBoYWlyPyB8IEhhaXJkcmVzc2VyIC8gYmFyYmVyIiwgIldoYXQgZG8geW91IHdlYXIgb24geW91ciBmZWV0IGJlZm9yZSBwdXR0aW5nIG9uIHNob2VzPyB8IFNvY2tzIiwgIldoYXQgZG8geW91IGNhbGwgYSB5b3VuZyBodW1hbj8gfCBDaGlsZCAvIGJhYnkgLyBraWQiLCAiV2hhdCBpcyB0aGUgZmlyc3QgbWVhbCBvZiB0aGUgZGF5IGNhbGxlZD8gfCBCcmVha2Zhc3QiLCAiV2hhdCBkbyB5b3UgY2FsbCB0aGUgbWVhbCBlYXRlbiBpbiB0aGUgbWlkZGxlIG9mIHRoZSBkYXk/IHwgTHVuY2giLCAiV2hpY2ggaGFuZCBpcyB0aGUgbWludXRlIGhhbmQgb24gYSBjbG9jaywgdGhlIGxvbmcgb25lIG9yIHRoZSBzaG9ydCBvbmU/IHwgTG9uZyIsICJXaGF0IGRvIHlvdSBjYWxsIHdhdGVyIHRoYXQgZmFsbHMgYXMgaWNlIGNyeXN0YWxzIGluIHdpbnRlcj8gfCBTbm93IiwgIldoYXQgY29sb3VyIGlzIGFuIGVtZXJhbGQ/IHwgR3JlZW4iLCAiV2hhdCBjb2xvdXIgaXMgYSB0eXBpY2FsIGxlbW9uPyB8IFllbGxvdyIsICJXaGF0IGRvIHlvdSBjYWxsIGEgYmFieSBrYW5nYXJvbz8gfCBKb2V5IiwgIldoYXQgYW5pbWFsIHNheXMgbW9vPyB8IENvdyIsICJXaGF0IGFuaW1hbCBpcyBrbm93biBmb3IgYSBsb25nIHRydW5rPyB8IEVsZXBoYW50IiwgIldoYXQgaXMgdGhlIGtpbmcgb2YgdGhlIGJpcmRzIG9mIHByZXksIHRoZSBuYXRpb25hbCBiaXJkIG9mIHRoZSBVU0E/IHwgQmFsZCBlYWdsZSAvIGVhZ2xlIiwgIldoYXQgZG8geW91IGNhbGwgYSBob3VzZSBmb3IgYSBkb2c/IHwgS2VubmVsIiwgIldoYXQgaXMgYSBmZW1hbGUgY2hpY2tlbiBjYWxsZWQ/IHwgSGVuIiwgIldoYXQgaXMgYSBtYWxlIGNoaWNrZW4gY2FsbGVkPyB8IFJvb3N0ZXIgLyBjb2NrZXJlbCIsICJXaGF0IGRvIHlvdSBjYWxsIHRoZSBwbGFjZSB3aGVyZSB5b3UgYm9ycm93IGJvb2tzIGZvciBmcmVlPyB8IExpYnJhcnkiLCAiV2hhdCBpcyB0aGUgbmFtZSBvZiB0aGUgcmVkIHBsYW5ldCdzIGNvbG91cj8gfCBSZWQiLCAiSG93IG1hbnkgZXllcyBkb2VzIGEgdHlwaWNhbCBodW1hbiBoYXZlPyB8IDIgLyB0d28iLCAiV2hhdCBkbyB5b3UgY2FsbCBhIHN0b3J5IHRoYXQgaXMgbm90IHRydWUsIG9mdGVuIHdpdGggdGFsa2luZyBhbmltYWxzIGFuZCBhIG1vcmFsPyB8IEZhYmxlIiwgIldoYXQgZG8geW91IGNhbGwgdGhlIGZyb3plbiBkZXNzZXJ0IG9uIGEgc3RpY2s/IHwgSWNlIGxvbGx5IC8gcG9wc2ljbGUiLCAiV2hhdCBpcyB0aGUgbGFyZ2VzdCBwbGFuZXQgd2UgbGl2ZSBuZWFyZXN0IHRvIHRoYXQgd2Ugb3JiaXQ/IHwgRWFydGgiLCAiV2hhdCBkbyB5b3UgY2FsbCB0aGUgbWVhbCBlYXRlbiBpbiB0aGUgZXZlbmluZz8gfCBEaW5uZXIgLyBzdXBwZXIiLCAiV2hhdCBkbyBiZWVzIGxpdmUgaW4/IHwgSGl2ZSIsICJXaGF0IGRvIHlvdSBjYWxsIGEgcGVyc29uIHdobyBmaXhlcyBjYXJzPyB8IE1lY2hhbmljIiwgIldoYXQgaXMgdGhlIG9wcG9zaXRlIG9mIG9wZW4/IHwgQ2xvc2VkIC8gc2h1dCIsICJXaGF0IGlzIHRoZSBvcHBvc2l0ZSBvZiBoYXBweT8gfCBTYWQiLCAiV2hhdCBpcyB0aGUgb3Bwb3NpdGUgb2YgbGVmdD8gfCBSaWdodCIsICJXaGF0IGRvIHlvdSBjYWxsIGEgZHJhd2luZyBvciBwYWludGluZyBvZiBhIHBlcnNvbidzIGZhY2U/IHwgUG9ydHJhaXQiLCAiV2hhdCBpcyB0aGUgbmFtZSBvZiB0aGUgaG9saWRheSBvbiB0aGUgMjV0aCBvZiBEZWNlbWJlcj8gfCBDaHJpc3RtYXMiLCAiV2hhdCBjb2xvdXIgcmliYm9uIHVzdWFsbHkgbWVhbnMgZmlyc3QgcGxhY2U/IHwgR29sZCAvIGJsdWUiLCAiSG93IG1hbnkgbGVncyBkb2VzIGEgY2hhaXIgdXN1YWxseSBoYXZlPyB8IDQgLyBmb3VyIiwgIldoYXQgYW5pbWFsIGlzIGZhbW91cyBmb3IgaG9wcGluZyBhbmQgY2FycnlpbmcgaXRzIGJhYnkgaW4gYSBwb3VjaD8gfCBLYW5nYXJvbyIsICJXaGF0IGlzIHRoZSBuYW1lIGZvciBhIGJhYnkgaG9yc2U/IHwgRm9hbCIsICJXaGF0IGRvIHlvdSBjYWxsIGEgcGVyc29uIHdobyBzdHVkaWVzIHRoZSBzdGFycyBhcyBhIGpvYj8gfCBBc3Ryb25vbWVyIl0sICJtZWRpdW0iOiBbIldoYXQgaXMgdGhlIGNhcGl0YWwgY2l0eSBvZiBBdXN0cmFsaWE/IHwgQ2FuYmVycmEiLCAiV2hhdCBpcyB0aGUgY2FwaXRhbCBjaXR5IG9mIENhbmFkYT8gfCBPdHRhd2EiLCAiV2hhdCBpcyB0aGUgY2FwaXRhbCBjaXR5IG9mIFJ1c3NpYT8gfCBNb3Njb3ciLCAiV2hhdCBpcyB0aGUgY2FwaXRhbCBjaXR5IG9mIENoaW5hPyB8IEJlaWppbmciLCAiV2hhdCBpcyB0aGUgY2FwaXRhbCBjaXR5IG9mIEJyYXppbD8gfCBCcmFzaWxpYSIsICJXaGF0IGlzIHRoZSBjYXBpdGFsIGNpdHkgb2YgRWd5cHQ/IHwgQ2Fpcm8iLCAiV2hhdCBpcyB0aGUgY2FwaXRhbCBjaXR5IG9mIEdyZWVjZT8gfCBBdGhlbnMiLCAiV2hhdCBpcyB0aGUgY2FwaXRhbCBjaXR5IG9mIFBvcnR1Z2FsPyB8IExpc2JvbiIsICJXaGF0IGlzIHRoZSBjYXBpdGFsIGNpdHkgb2YgdGhlIE5ldGhlcmxhbmRzPyB8IEFtc3RlcmRhbSIsICJXaGF0IGlzIHRoZSBjYXBpdGFsIGNpdHkgb2YgSXJlbGFuZD8gfCBEdWJsaW4iLCAiV2hhdCBpcyB0aGUgY2FwaXRhbCBjaXR5IG9mIFNjb3RsYW5kPyB8IEVkaW5idXJnaCIsICJXaGF0IGlzIHRoZSBjYXBpdGFsIGNpdHkgb2YgV2FsZXM/IHwgQ2FyZGlmZiIsICJXaGF0IGlzIHRoZSBjYXBpdGFsIGNpdHkgb2YgTm9yd2F5PyB8IE9zbG8iLCAiV2hhdCBpcyB0aGUgY2FwaXRhbCBjaXR5IG9mIFN3ZWRlbj8gfCBTdG9ja2hvbG0iLCAiV2hhdCBpcyB0aGUgY2FwaXRhbCBjaXR5IG9mIEluZGlhPyB8IE5ldyBEZWxoaSAvIERlbGhpIiwgIldoYXQgaXMgdGhlIGNhcGl0YWwgY2l0eSBvZiBNZXhpY28/IHwgTWV4aWNvIENpdHkiLCAiV2hhdCBpcyB0aGUgY2FwaXRhbCBjaXR5IG9mIEFyZ2VudGluYT8gfCBCdWVub3MgQWlyZXMiLCAiV2hhdCBpcyB0aGUgY2FwaXRhbCBjaXR5IG9mIFNvdXRoIEtvcmVhPyB8IFNlb3VsIiwgIldoYXQgaXMgdGhlIGNhcGl0YWwgY2l0eSBvZiBUdXJrZXk/IHwgQW5rYXJhIiwgIldoYXQgaXMgdGhlIGNhcGl0YWwgY2l0eSBvZiBLZW55YT8gfCBOYWlyb2JpIiwgIldoaWNoIHBsYW5ldCBpcyBjbG9zZXN0IHRvIHRoZSBTdW4/IHwgTWVyY3VyeSIsICJXaGljaCBwbGFuZXQgaXMga25vd24gYXMgdGhlIFJlZCBQbGFuZXQ/IHwgTWFycyIsICJXaGljaCBpcyB0aGUgbGFyZ2VzdCBwbGFuZXQgaW4gb3VyIHNvbGFyIHN5c3RlbT8gfCBKdXBpdGVyIiwgIldoaWNoIHBsYW5ldCBpcyBmYW1vdXMgZm9yIGl0cyByaW5ncz8gfCBTYXR1cm4iLCAiSG93IG1hbnkgcGxhbmV0cyBhcmUgaW4gb3VyIHNvbGFyIHN5c3RlbT8gfCA4IC8gZWlnaHQiLCAiV2hhdCBpcyB0aGUgbmFtZSBvZiBvdXIgZ2FsYXh5PyB8IE1pbGt5IFdheSIsICJXaGF0IGZvcmNlIGtlZXBzIHVzIG9uIHRoZSBncm91bmQ/IHwgR3Jhdml0eSIsICJXaGF0IGlzIHRoZSBjaGVtaWNhbCBzeW1ib2wgZm9yIG94eWdlbj8gfCBPIiwgIldoYXQgaXMgdGhlIGNoZW1pY2FsIHN5bWJvbCBmb3Igd2F0ZXI/IHwgSDJPIiwgIldoYXQgaXMgdGhlIGNoZW1pY2FsIHN5bWJvbCBmb3IgZ29sZD8gfCBBdSIsICJXaGF0IGlzIHRoZSBjaGVtaWNhbCBzeW1ib2wgZm9yIHNvZGl1bT8gfCBOYSIsICJXaGF0IGdhcyBkbyBwbGFudHMgYWJzb3JiIGZyb20gdGhlIGFpciBmb3IgcGhvdG9zeW50aGVzaXM/IHwgQ2FyYm9uIGRpb3hpZGUgLyBDTzIiLCAiV2hhdCBnYXMgbWFrZXMgdXAgbW9zdCBvZiBFYXJ0aCdzIGF0bW9zcGhlcmU/IHwgTml0cm9nZW4iLCAiQXQgd2hhdCB0ZW1wZXJhdHVyZSBkb2VzIHdhdGVyIGZyZWV6ZSBpbiBDZWxzaXVzPyB8IDAgLyB6ZXJvIiwgIkF0IHdoYXQgdGVtcGVyYXR1cmUgZG9lcyB3YXRlciBib2lsIGluIENlbHNpdXM/IHwgMTAwIC8gb25lIGh1bmRyZWQiLCAiSG93IG1hbnkgYm9uZXMgYXJlIGluIHRoZSBhZHVsdCBodW1hbiBib2R5PyB8IDIwNiIsICJXaGF0IGlzIHRoZSBsYXJnZXN0IG9yZ2FuIGluIHRoZSBodW1hbiBib2R5PyB8IFNraW4iLCAiV2hhdCBvcmdhbiBpcyByZXNwb25zaWJsZSBmb3IgdGhpbmtpbmc/IHwgQnJhaW4iLCAiSG93IG1hbnkgY2hhbWJlcnMgZG9lcyB0aGUgaHVtYW4gaGVhcnQgaGF2ZT8gfCA0IC8gZm91ciIsICJXaGF0IHR5cGUgb2YgYmxvb2QgY2VsbHMgZmlnaHQgaW5mZWN0aW9uPyB8IFdoaXRlIGJsb29kIGNlbGxzIC8gd2hpdGUiLCAiV2hhdCBpcyB0aGUgcG93ZXJob3VzZSBvZiB0aGUgY2VsbD8gfCBNaXRvY2hvbmRyaWEgLyBtaXRvY2hvbmRyaW9uIiwgIldoYXQgaXMgdGhlIGhhcmRlc3QgbmF0dXJhbCBzdWJzdGFuY2Ugb24gRWFydGg/IHwgRGlhbW9uZCIsICJXaGF0IG1ldGFsIGlzIGxpcXVpZCBhdCByb29tIHRlbXBlcmF0dXJlPyB8IE1lcmN1cnkiLCAiV2hhdCBpcyB0aGUgbGFyZ2VzdCBjb3VudHJ5IGluIHRoZSB3b3JsZCBieSBhcmVhPyB8IFJ1c3NpYSIsICJXaGF0IGlzIHRoZSBsb25nZXN0IHJpdmVyIGluIHRoZSB3b3JsZD8gfCBOaWxlIC8gQW1hem9uIiwgIldoYXQgaXMgdGhlIHRhbGxlc3QgbW91bnRhaW4gaW4gdGhlIHdvcmxkPyB8IEV2ZXJlc3QgLyBNb3VudCBFdmVyZXN0IiwgIldoYXQgaXMgdGhlIGxhcmdlc3QgZGVzZXJ0IGluIHRoZSB3b3JsZD8gfCBBbnRhcmN0aWNhIC8gU2FoYXJhIiwgIldoaWNoIGlzIHRoZSBzbWFsbGVzdCBjb3VudHJ5IGluIHRoZSB3b3JsZD8gfCBWYXRpY2FuIENpdHkgLyBWYXRpY2FuIiwgIldoYXQgaXMgdGhlIGxhcmdlc3QgY291bnRyeSBpbiBTb3V0aCBBbWVyaWNhPyB8IEJyYXppbCIsICJPbiB3aGljaCBjb250aW5lbnQgaXMgdGhlIFNhaGFyYSBEZXNlcnQ/IHwgQWZyaWNhIiwgIldoaWNoIG9jZWFuIGxpZXMgYmV0d2VlbiBBbWVyaWNhIGFuZCBFdXJvcGU/IHwgQXRsYW50aWMgLyBBdGxhbnRpYyBPY2VhbiIsICJXaGljaCBzZWEgc2VwYXJhdGVzIEV1cm9wZSBhbmQgQWZyaWNhPyB8IE1lZGl0ZXJyYW5lYW4gLyBNZWRpdGVycmFuZWFuIFNlYSIsICJXaGF0IGxpbmUgZGl2aWRlcyB0aGUgRWFydGggaW50byBub3J0aGVybiBhbmQgc291dGhlcm4gaGVtaXNwaGVyZXM/IHwgRXF1YXRvciIsICJXaGljaCBjb3VudHJ5IGhhcyB0aGUgbGFyZ2VzdCBwb3B1bGF0aW9uIGluIHRoZSB3b3JsZD8gfCBJbmRpYSIsICJXaGF0IGN1cnJlbmN5IGlzIHVzZWQgaW4gSmFwYW4/IHwgWWVuIC8gSmFwYW5lc2UgeWVuIiwgIldoYXQgY3VycmVuY3kgaXMgdXNlZCBhY3Jvc3MgbXVjaCBvZiBFdXJvcGU/IHwgRXVybyIsICJXaGF0IGN1cnJlbmN5IGlzIHVzZWQgaW4gdGhlIFVuaXRlZCBTdGF0ZXM/IHwgRG9sbGFyIC8gVVMgZG9sbGFyIiwgIldoYXQgY3VycmVuY3kgaXMgdXNlZCBpbiB0aGUgVW5pdGVkIEtpbmdkb20/IHwgUG91bmQgLyBwb3VuZCBzdGVybGluZyIsICJXaG8gd3JvdGUgdGhlIHBsYXkgUm9tZW8gYW5kIEp1bGlldD8gfCBXaWxsaWFtIFNoYWtlc3BlYXJlIC8gU2hha2VzcGVhcmUiLCAiV2hvIHdyb3RlIHRoZSBIYXJyeSBQb3R0ZXIgc2VyaWVzPyB8IEpLIFJvd2xpbmcgLyBSb3dsaW5nIiwgIldobyBwYWludGVkIHRoZSBNb25hIExpc2E/IHwgTGVvbmFyZG8gZGEgVmluY2kgLyBkYSBWaW5jaSIsICJXaG8gaXMgY3JlZGl0ZWQgd2l0aCB0aGUgdGhlb3J5IG9mIGdyYXZpdHkgYWZ0ZXIgYW4gYXBwbGUgZmVsbD8gfCBJc2FhYyBOZXd0b24gLyBOZXd0b24iLCAiV2hvIGRldmVsb3BlZCB0aGUgdGhlb3J5IG9mIHJlbGF0aXZpdHk/IHwgQWxiZXJ0IEVpbnN0ZWluIC8gRWluc3RlaW4iLCAiV2hvIHdhcyB0aGUgZmlyc3QgbWFuIHRvIHdhbGsgb24gdGhlIE1vb24/IHwgTmVpbCBBcm1zdHJvbmcgLyBBcm1zdHJvbmciLCAiV2hvIHBhaW50ZWQgdGhlIFN1bmZsb3dlcnMgYW5kIGN1dCBvZmYgaGlzIG93biBlYXI/IHwgVmluY2VudCB2YW4gR29naCAvIHZhbiBHb2doIiwgIldobyB3cm90ZSBBIENocmlzdG1hcyBDYXJvbD8gfCBDaGFybGVzIERpY2tlbnMgLyBEaWNrZW5zIiwgIkluIHdoaWNoIGNvdW50cnkgZGlkIHRoZSBPbHltcGljIEdhbWVzIG9yaWdpbmF0ZT8gfCBHcmVlY2UiLCAiSW4gd2hpY2ggY2l0eSBpcyB0aGUgU3RhdHVlIG9mIExpYmVydHk/IHwgTmV3IFlvcmsiLCAiSW4gd2hpY2ggY291bnRyeSB3b3VsZCB5b3UgZmluZCB0aGUgR3JlYXQgQmFycmllciBSZWVmPyB8IEF1c3RyYWxpYSIsICJJbiB3aGljaCBjb3VudHJ5IHdvdWxkIHlvdSBmaW5kIE1hY2h1IFBpY2NodT8gfCBQZXJ1IiwgIkluIHdoaWNoIGNvdW50cnkgd291bGQgeW91IGZpbmQgdGhlIFRhaiBNYWhhbD8gfCBJbmRpYSIsICJJbiB3aGljaCBjb3VudHJ5IHdvdWxkIHlvdSBmaW5kIHRoZSBDb2xvc3NldW0/IHwgSXRhbHkiLCAiSW4gd2hpY2ggY2l0eSB3b3VsZCB5b3UgZmluZCB0aGUgTGVhbmluZyBUb3dlciBvZiBQaXNhPyB8IFBpc2EiLCAiV2hhdCBpcyB0aGUgbmFtZSBvZiB0aGUgZGVlcGVzdCBvY2VhbiB0cmVuY2g/IHwgTWFyaWFuYSBUcmVuY2ggLyBNYXJpYW5hIiwgIkhvdyBtYW55IHBsYXllcnMgYXJlIG9uIGEgYmFza2V0YmFsbCB0ZWFtIG9uIHRoZSBjb3VydD8gfCA1IC8gZml2ZSIsICJIb3cgbWFueSBwbGF5ZXJzIGFyZSBvbiBhIGNyaWNrZXQgdGVhbT8gfCAxMSAvIGVsZXZlbiIsICJJbiB3aGljaCBzcG9ydCB3b3VsZCB5b3UgcGVyZm9ybSBhIHNsYW0gZHVuaz8gfCBCYXNrZXRiYWxsIiwgIkhvdyBvZnRlbiBhcmUgdGhlIFN1bW1lciBPbHltcGljIEdhbWVzIGhlbGQ/IHwgRXZlcnkgNCB5ZWFycyAvIDQgeWVhcnMiLCAiSW4gdGVubmlzLCB3aGF0IHNjb3JlIGlzIGxvdmU/IHwgWmVybyAvIDAgLyBuaWwiLCAiSG93IG1hbnkgcG9pbnRzIGlzIGEgdG91Y2hkb3duIHdvcnRoIGluIEFtZXJpY2FuIGZvb3RiYWxsPyB8IDYgLyBzaXgiLCAiSW4gY2hlc3MsIHdoaWNoIHBpZWNlIGNhbiBvbmx5IG1vdmUgZGlhZ29uYWxseT8gfCBCaXNob3AiLCAiSG93IG1hbnkgc3F1YXJlcyBhcmUgb24gYSBjaGVzc2JvYXJkPyB8IDY0IC8gc2l4dHkgZm91ciIsICJXaGF0IGlzIHRoZSBtYXhpbXVtIGJyZWFrIGluIGEgc2luZ2xlIGZyYW1lIG9mIHNub29rZXI/IHwgMTQ3IiwgIldoaWNoIHNwb3J0IHVzZXMgdGhlIHRlcm1zIGJpcmRpZSBhbmQgYm9nZXk/IHwgR29sZiIsICJXaGF0IGRvZXMgQ0kvQ0Qgc3RhbmQgZm9yPyB8IENvbnRpbnVvdXMgSW50ZWdyYXRpb24gLyBDb250aW51b3VzIERlbGl2ZXJ5IiwgIldoaWNoIFNjcnVtIGFjY291bnRhYmlsaXR5IGlzIHJlc3BvbnNpYmxlIGZvciBtYXhpbWlzaW5nIHByb2R1Y3QgdmFsdWU/IHwgUHJvZHVjdCBPd25lciIsICJXaGljaCBTY3J1bSBldmVudCBpbnNwZWN0cyBhbmQgYWRhcHRzIHRoZSB0ZWFtJ3MgcHJvY2VzcyBpdHNlbGY/IHwgU3ByaW50IFJldHJvc3BlY3RpdmUiLCAiV2hhdCBpcyB0aGUgcmVjb21tZW5kZWQgbWF4aW11bSBsZW5ndGggb2YgYSBTcHJpbnQ/IHwgT25lIG1vbnRoIC8gNCB3ZWVrcyAvIGEgbW9udGgiLCAiV2hpY2ggZGF0YSBzdHJ1Y3R1cmUgd29ya3Mgb24gTGFzdCBJbiwgRmlyc3QgT3V0IChMSUZPKT8gfCBTdGFjayIsICJXaGF0IEhUVFAgc3RhdHVzIGNvZGUgZmFtb3VzbHkgbWVhbnMgXCJJJ20gYSB0ZWFwb3RcIj8gfCA0MTggLyB0ZWFwb3QiLCAiV2hhdCdzIHRoZSBkZWZhdWx0IHBvcnQgbnVtYmVyIGZvciBIVFRQUz8gfCA0NDMiLCAiV2hhdCBkb2VzIEhUTUwgc3RhbmQgZm9yPyB8IEh5cGVyVGV4dCBNYXJrdXAgTGFuZ3VhZ2UiLCAiV2hhdCBkb2VzIFVSTCBzdGFuZCBmb3I/IHwgVW5pZm9ybSBSZXNvdXJjZSBMb2NhdG9yIiwgIldoYXQgY29tcGFueSBkZXZlbG9wZWQgdGhlIFdpbmRvd3Mgb3BlcmF0aW5nIHN5c3RlbT8gfCBNaWNyb3NvZnQiLCAiV2hvIGNvLWZvdW5kZWQgTWljcm9zb2Z0IHdpdGggUGF1bCBBbGxlbj8gfCBCaWxsIEdhdGVzIC8gR2F0ZXMiLCAiV2hhdCBzZWFyY2ggZW5naW5lIHNoYXJlcyBpdHMgbmFtZSB3aXRoIGEgdmVyeSBsYXJnZSBudW1iZXI/IHwgR29vZ2xlIiwgIldoYXQgZG9lcyBDUFUgc3RhbmQgZm9yPyB8IENlbnRyYWwgUHJvY2Vzc2luZyBVbml0IiwgIldoaWNoIGNvbXBvc2VyIHdyb3RlIHRoZSBGaWZ0aCBTeW1waG9ueSBhbmQgd2FzIGRlYWY/IHwgQmVldGhvdmVuIC8gTHVkd2lnIHZhbiBCZWV0aG92ZW4iLCAiV2hhdCBhcmUgdGhlIHRocmVlIHByaW1hcnkgY29sb3VycyBvZiBsaWdodD8gfCBSZWQgZ3JlZW4gYmx1ZSAvIFJHQiIsICJIb3cgbWFueSBsaW5lcyBhcmUgaW4gYSBoYWlrdT8gfCAzIC8gdGhyZWUiLCAiSG93IG1hbnkgc3RyaW5ncyBkb2VzIGEgdmlvbGluIGhhdmU/IHwgNCAvIGZvdXIiLCAiV2hhdCBJdGFsaWFuIHdvcmQgbWVhbnMgbG91ZCBpbiBtdXNpYz8gfCBGb3J0ZSIsICJXaGljaCBhcnRpc3QgaXMgZmFtb3VzIGZvciB0aGUgQ2FtcGJlbGwncyBTb3VwIENhbnM/IHwgQW5keSBXYXJob2wgLyBXYXJob2wiLCAiSW4gd2hhdCB5ZWFyIGRpZCBXb3JsZCBXYXIgSUkgZW5kPyB8IDE5NDUiLCAiSW4gd2hhdCB5ZWFyIGRpZCB0aGUgVGl0YW5pYyBzaW5rPyB8IDE5MTIiLCAiSW4gd2hhdCB5ZWFyIGRpZCB0aGUgQmVybGluIFdhbGwgZmFsbD8gfCAxOTg5IiwgIldoaWNoIGFuY2llbnQgY2l2aWxpc2F0aW9uIGJ1aWx0IHRoZSBweXJhbWlkcz8gfCBFZ3lwdGlhbnMgLyBhbmNpZW50IEVneXB0aWFucyIsICJXaG8gd2FzIHRoZSBmaXJzdCBQcmVzaWRlbnQgb2YgdGhlIFVuaXRlZCBTdGF0ZXM/IHwgR2VvcmdlIFdhc2hpbmd0b24gLyBXYXNoaW5ndG9uIiwgIldoaWNoIHF1ZWVuIGhhcyB0aGUgbG9uZ2VzdCByZWlnbiBpbiBCcml0aXNoIGhpc3Rvcnk/IHwgRWxpemFiZXRoIElJIC8gUXVlZW4gRWxpemFiZXRoIElJIiwgIldoYXQgd2FzIHRoZSBuYW1lIG9mIHRoZSBzaGlwIG9uIHdoaWNoIHRoZSBQaWxncmltcyBzYWlsZWQgdG8gQW1lcmljYT8gfCBNYXlmbG93ZXIiLCAiV2hpY2ggZW1waXJlIHdhcyBydWxlZCBieSBKdWxpdXMgQ2Flc2FyPyB8IFJvbWFuIC8gUm9tYW4gRW1waXJlIiwgIldobyBsZWQgSW5kaWEgdG8gaW5kZXBlbmRlbmNlIHRocm91Z2ggbm9uLXZpb2xlbmNlPyB8IEdhbmRoaSAvIE1haGF0bWEgR2FuZGhpIiwgIldoYXQgd2FsbCBpcyBvdmVyIDEzMDAwIG1pbGVzIGxvbmcgYW5kIHZpc2libGUgYWNyb3NzIENoaW5hPyB8IEdyZWF0IFdhbGwgb2YgQ2hpbmEgLyBHcmVhdCBXYWxsIiwgIldoaWNoIHdhciB3YXMgZm91Z2h0IGJldHdlZW4gdGhlIE5vcnRoIGFuZCBTb3V0aCBvZiB0aGUgVW5pdGVkIFN0YXRlcz8gfCBDaXZpbCBXYXIgLyBBbWVyaWNhbiBDaXZpbCBXYXIiLCAiV2hhdCBpcyB0aGUgc3F1YXJlIHJvb3Qgb2YgMTQ0PyB8IDEyIC8gdHdlbHZlIiwgIldoYXQgaXMgdGhlIHNxdWFyZSByb290IG9mIDgxPyB8IDkgLyBuaW5lIiwgIldoYXQgaXMgNyBtdWx0aXBsaWVkIGJ5IDg/IHwgNTYgLyBmaWZ0eSBzaXgiLCAiV2hhdCBpcyAxNSBwZXJjZW50IG9mIDIwMD8gfCAzMCAvIHRoaXJ0eSIsICJXaGF0IGlzIHRoZSB2YWx1ZSBvZiBwaSB0byB0d28gZGVjaW1hbCBwbGFjZXM/IHwgMy4xNCIsICJIb3cgbWFueSBkZWdyZWVzIGFyZSBpbiBhIHJpZ2h0IGFuZ2xlPyB8IDkwIC8gbmluZXR5IiwgIkhvdyBtYW55IGRlZ3JlZXMgYXJlIGluIGEgZnVsbCBjaXJjbGU/IHwgMzYwIiwgIldoYXQgZG8geW91IGNhbGwgYSB0cmlhbmdsZSB3aXRoIGFsbCBzaWRlcyBlcXVhbD8gfCBFcXVpbGF0ZXJhbCIsICJXaGF0IGlzIHRoZSBuZXh0IHByaW1lIG51bWJlciBhZnRlciA3PyB8IDExIC8gZWxldmVuIiwgIldoYXQgaXMgMTAwIGRpdmlkZWQgYnkgND8gfCAyNSAvIHR3ZW50eSBmaXZlIiwgIldoYXQgaXMgdGhlIGJvaWxpbmcgcG9pbnQgb2Ygd2F0ZXIgaW4gRmFocmVuaGVpdD8gfCAyMTIiLCAiV2hpY2ggbGFuZ3VhZ2UgaGFzIHRoZSBtb3N0IG5hdGl2ZSBzcGVha2VycyBpbiB0aGUgd29ybGQ/IHwgTWFuZGFyaW4gLyBDaGluZXNlIiwgIkhvdyBkbyB5b3Ugc2F5IGhlbGxvIGluIFNwYW5pc2g/IHwgSG9sYSIsICJIb3cgZG8geW91IHNheSB0aGFuayB5b3UgaW4gRnJlbmNoPyB8IE1lcmNpIiwgIldoYXQgbGFuZ3VhZ2UgaXMgc3Bva2VuIGluIEJyYXppbD8gfCBQb3J0dWd1ZXNlIiwgIkluIHdoaWNoIGxhbmd1YWdlIHdhcyB0aGUgb3JpZ2luYWwgQmlibGUgT2xkIFRlc3RhbWVudCBtb3N0bHkgd3JpdHRlbj8gfCBIZWJyZXciLCAiV2hpY2ggR3JlZWsgZ29kIGlzIGtpbmcgb2YgdGhlIGdvZHM/IHwgWmV1cyIsICJXaGljaCBSb21hbiBnb2Qgb2Ygd2FyIGdpdmVzIGhpcyBuYW1lIHRvIGEgcGxhbmV0PyB8IE1hcnMiLCAiV2hhdCBjcmVhdHVyZSBpbiBHcmVlayBteXRoIGhhZCBzbmFrZXMgZm9yIGhhaXI/IHwgTWVkdXNhIiwgIldoaWNoIG15dGhpY2FsIGhvcnNlIGhhcyBhIHNpbmdsZSBob3JuPyB8IFVuaWNvcm4iLCAiV2hhdCBpcyB0aGUgbmFtZSBvZiB0aGUgTm9yc2UgZ29kIG9mIHRodW5kZXI/IHwgVGhvciIsICJIb3cgbWFueSBsZWdzIGRvZXMgYW4gb2N0b3B1cyBoYXZlPyB8IDggLyBlaWdodCIsICJIb3cgbWFueSBoZWFydHMgZG9lcyBhbiBvY3RvcHVzIGhhdmU/IHwgMyAvIHRocmVlIiwgIldoYXQgaXMgdGhlIG9ubHkgbWFtbWFsIGNhcGFibGUgb2YgdHJ1ZSBmbGlnaHQ/IHwgQmF0IiwgIldoYXQgZG8geW91IGNhbGwgYW5pbWFscyB0aGF0IGVhdCBvbmx5IHBsYW50cz8gfCBIZXJiaXZvcmVzIC8gaGVyYml2b3JlIiwgIldoYXQgaXMgdGhlIGxhcmdlc3Qgc3BlY2llcyBvZiBiaWcgY2F0PyB8IFRpZ2VyIiwgIldoaWNoIGJpcmQgY2FuIHJvdGF0ZSBpdHMgaGVhZCBhbG1vc3QgYWxsIHRoZSB3YXkgYXJvdW5kPyB8IE93bCIsICJXaGF0IGlzIGEgeW91bmcgZnJvZyBjYWxsZWQgYmVmb3JlIGl0IGdyb3dzIGxlZ3M/IHwgVGFkcG9sZSIsICJXaGljaCBpbnNlY3QgcHJvZHVjZXMgc2lsaz8gfCBTaWxrd29ybSIsICJXaGF0IGlzIHRoZSBmYXN0ZXN0IGJpcmQgaW4gdGhlIHdvcmxkPyB8IFBlcmVncmluZSBmYWxjb24gLyBmYWxjb24iLCAiV2hpY2ggc2VhIGNyZWF0dXJlIGlzIGtub3duIGZvciBjaGFuZ2luZyBjb2xvdXIgdG8gY2Ftb3VmbGFnZT8gfCBPY3RvcHVzIC8gY2hhbWVsZW9uIiwgIldoYXQgdml0YW1pbiBkb2VzIHRoZSBib2R5IG1ha2UgZnJvbSBzdW5saWdodD8gfCBWaXRhbWluIEQgLyBEIiwgIldoYXQgaXMgdGhlIG1vc3QgYWJ1bmRhbnQgZ2FzIGh1bWFucyBleGhhbGUgYmVzaWRlcyBveHlnZW4/IHwgQ2FyYm9uIGRpb3hpZGUgLyBDTzIiLCAiV2hhdCBwYXJ0IG9mIGEgcGxhbnQgY29uZHVjdHMgcGhvdG9zeW50aGVzaXM/IHwgTGVhZiAvIGxlYXZlcyIsICJXaGF0IGRvIHlvdSBjYWxsIGFuaW1hbHMgdGhhdCBhcmUgYWN0aXZlIGF0IG5pZ2h0PyB8IE5vY3R1cm5hbCIsICJXaGF0IGlzIHRoZSBzdHVkeSBvZiBsaXZpbmcgdGhpbmdzIGNhbGxlZD8gfCBCaW9sb2d5IiwgIldoYXQgaXMgdGhlIGNlbnRyZSBvZiBhbiBhdG9tIGNhbGxlZD8gfCBOdWNsZXVzIiwgIldoYXQgaXMgdGhlIGxhcmdlc3QgaG90IGRlc2VydCBpbiB0aGUgd29ybGQ/IHwgU2FoYXJhIiwgIldoaWNoIGNvdW50cnkgZ2F2ZSB0aGUgU3RhdHVlIG9mIExpYmVydHkgdG8gdGhlIFVuaXRlZCBTdGF0ZXM/IHwgRnJhbmNlIiwgIldoYXQgaXMgdGhlIG9mZmljaWFsIGxhbmd1YWdlIG9mIEJyYXppbD8gfCBQb3J0dWd1ZXNlIiwgIldoaWNoIEV1cm9wZWFuIGNvdW50cnkgaXMgaG9tZSB0byB0aGUgY2FuYWxzIG9mIFZlbmljZT8gfCBJdGFseSIsICJXaGF0IGlzIHRoZSBsb25nZXN0IHJpdmVyIGluIEFmcmljYT8gfCBOaWxlIiwgIldoaWNoIG1vdW50YWluIGlzIHRoZSBoaWdoZXN0IGluIEFmcmljYT8gfCBLaWxpbWFuamFybyAvIE1vdW50IEtpbGltYW5qYXJvIiwgIldoaWNoIFVTIHN0YXRlIGlzIGtub3duIGFzIHRoZSBTdW5zaGluZSBTdGF0ZT8gfCBGbG9yaWRhIiwgIldoYXQgaXMgdGhlIGxhcmdlc3Qgc3RhdGUgaW4gdGhlIFVTQSBieSBhcmVhPyB8IEFsYXNrYSIsICJXaGljaCBjb3VudHJ5IGlzIGJvdGggaW4gRXVyb3BlIGFuZCBBc2lhIGFuZCBoYXMgSXN0YW5idWw/IHwgVHVya2V5IiwgIldoYXQgaXMgdGhlIHNtYWxsZXN0IHBsYW5ldCBpbiBvdXIgc29sYXIgc3lzdGVtPyB8IE1lcmN1cnkiLCAiV2hpY2ggc2VhIGlzIHRoZSBzYWx0aWVzdCwgd2hlcmUgeW91IGZsb2F0IGVhc2lseT8gfCBEZWFkIFNlYSIsICJXaGF0IGlzIHRoZSBjdXJyZW5jeSBvZiBJbmRpYT8gfCBSdXBlZSIsICJXaGF0IGlzIHRoZSBjdXJyZW5jeSBvZiBDaGluYT8gfCBZdWFuIC8gcmVubWluYmkiLCAiV2hvIHdyb3RlIE9saXZlciBUd2lzdD8gfCBDaGFybGVzIERpY2tlbnMgLyBEaWNrZW5zIiwgIldobyBwYWludGVkIFRoZSBTdGFycnkgTmlnaHQ/IHwgVmluY2VudCB2YW4gR29naCAvIHZhbiBHb2doIiwgIldobyBpcyB0aGUgR3JlZWsgZ29kZGVzcyBvZiBsb3ZlPyB8IEFwaHJvZGl0ZSIsICJXaG8gd3JvdGUgdGhlIExvcmQgb2YgdGhlIFJpbmdzPyB8IEpSUiBUb2xraWVuIC8gVG9sa2llbiIsICJXaGljaCBmcnVpdCBpcyB0cmFkaXRpb25hbGx5IHVzZWQgdG8gbWFrZSB3aW5lPyB8IEdyYXBlcyAvIGdyYXBlIiwgIldoYXQgc3BpY2UgaXMgdGhlIG1vc3QgZXhwZW5zaXZlIGluIHRoZSB3b3JsZCBieSB3ZWlnaHQ/IHwgU2FmZnJvbiIsICJXaGF0IGlzIHRoZSBtYWluIGluZ3JlZGllbnQgaW4gZ3VhY2Ftb2xlPyB8IEF2b2NhZG8iLCAiV2hhdCBjb3VudHJ5IGRvZXMgc3VzaGkgb3JpZ2luYXRlIGZyb20/IHwgSmFwYW4iLCAiV2hhdCBpcyB0aGUgbmF0aW9uYWwgZGlzaCBvZiBTcGFpbiBtYWRlIHdpdGggcmljZSBhbmQgc2VhZm9vZD8gfCBQYWVsbGEiLCAiV2hpY2ggbnV0IGlzIHVzZWQgdG8gbWFrZSBtYXJ6aXBhbj8gfCBBbG1vbmQiLCAiV2hhdCBncmFpbiBpcyB1c2VkIHRvIG1ha2UgdHJhZGl0aW9uYWwgcmlzb3R0bz8gfCBSaWNlIiwgIkhvdyBtYW55IHBsYXllcnMgYXJlIG9uIGFuIGljZSBob2NrZXkgdGVhbSBvbiB0aGUgaWNlPyB8IDYgLyBzaXgiLCAiSW4gd2hpY2ggc3BvcnQgZG8geW91IHVzZSBhIHNodXR0bGVjb2NrPyB8IEJhZG1pbnRvbiIsICJIb3cgbWFueSByaW5ncyBhcmUgb24gdGhlIE9seW1waWMgZmxhZz8gfCA1IC8gZml2ZSIsICJXaGljaCBjb3VudHJ5IGhhcyB3b24gdGhlIG1vc3QgZm9vdGJhbGwgV29ybGQgQ3Vwcz8gfCBCcmF6aWwiLCAiSW4gYXRobGV0aWNzLCBob3cgbWFueSBodXJkbGVzIGFyZSBpbiBhIDExMCBtZXRyZSBodXJkbGVzIHJhY2U/IHwgMTAgLyB0ZW4iLCAiV2hhdCBpcyB0aGUgZGlhbWV0ZXIgb2YgYSBiYXNrZXRiYWxsIGhvb3AgbWVhc3VyZWQgaW4sIHJvdWdobHkgMTggaW5jaGVzPyB8IDE4IiwgIldobyB3YXMgdGhlIFJvbWFuIGdvZCBvZiB0aGUgc2VhPyB8IE5lcHR1bmUiLCAiV2hhdCBpcyB0aGUgbGFyZ2VzdCBpbnRlcm5hbCBvcmdhbiBpbiB0aGUgaHVtYW4gYm9keT8gfCBMaXZlciIsICJXaGF0IGJsb29kIHR5cGUgaXMgdGhlIHVuaXZlcnNhbCBkb25vcj8gfCBPIG5lZ2F0aXZlIiwgIkhvdyBtYW55IHRlZXRoIGRvZXMgYSB0eXBpY2FsIGFkdWx0IGh1bWFuIGhhdmU/IHwgMzIgLyB0aGlydHkgdHdvIiwgIldoYXQgdml0YW1pbiBpcyBwcm9kdWNlZCB3aGVuIHNraW4gaXMgZXhwb3NlZCB0byBzdW5saWdodD8gfCBWaXRhbWluIEQgLyBEIiwgIldoYXQgaXMgdGhlIGh1bWFuIGJvZHkncyBsYXJnZXN0IG11c2NsZT8gfCBHbHV0ZXVzIG1heGltdXMgLyBnbHV0ZSIsICJXaGF0IHBhcnQgb2YgdGhlIGV5ZSBjb250cm9scyBob3cgbXVjaCBsaWdodCBlbnRlcnM/IHwgUHVwaWwgLyBpcmlzIiwgIldoaWNoIHBsYW5ldCBpcyBuYW1lZCBhZnRlciB0aGUgUm9tYW4ga2luZyBvZiB0aGUgZ29kcz8gfCBKdXBpdGVyIiwgIldoYXQgaXMgdGhlIGJyaWdodGVzdCBzdGFyIGluIHRoZSBuaWdodCBza3k/IHwgU2lyaXVzIiwgIldoYXQgc2NhbGUgbWVhc3VyZXMgdGhlIGhhcmRuZXNzIG9mIG1pbmVyYWxzPyB8IE1vaHMgLyBNb2hzIHNjYWxlIiwgIldoYXQgaXMgdGhlIGNoZW1pY2FsIHN5bWJvbCBmb3Igc2lsdmVyPyB8IEFnIiwgIldoYXQgaXMgdGhlIGNoZW1pY2FsIHN5bWJvbCBmb3IgY2FyYm9uPyB8IEMiLCAiV2hpY2ggZ2FzIGlzIGtub3duIGFzIGxhdWdoaW5nIGdhcz8gfCBOaXRyb3VzIG94aWRlIiwgIldoYXQgaXMgdGhlIG1vc3QgY29tbW9uIGdhcyB3ZSBicmVhdGhlIG91dD8gfCBDYXJib24gZGlveGlkZSAvIENPMiIsICJXaG8gd2FzIHRoZSBhbmNpZW50IEdyZWVrIHBoaWxvc29waGVyIHRhdWdodCBieSBTb2NyYXRlcz8gfCBQbGF0byIsICJJbiB3aGF0IHllYXIgZGlkIHRoZSBTZWNvbmQgV29ybGQgV2FyIHN0YXJ0PyB8IDE5MzkiLCAiV2hpY2ggY291bnRyeSB3YXMgdGhlIGZpcnN0IHRvIHB1dCBhIHNhdGVsbGl0ZSBpbnRvIHNwYWNlPyB8IFNvdmlldCBVbmlvbiAvIFVTU1IgLyBSdXNzaWEiLCAiV2hvIHdhcyB0aGUgZmFtb3VzIG51cnNlIGtub3duIGFzIHRoZSBMYWR5IHdpdGggdGhlIExhbXA/IHwgRmxvcmVuY2UgTmlnaHRpbmdhbGUiLCAiV2hpY2ggc2hpcCBmYW1vdXNseSBoaXQgYW4gaWNlYmVyZyBpbiAxOTEyPyB8IFRpdGFuaWMiLCAiV2hvIHdyb3RlIHRoZSBtdXNpYyBmb3IgdGhlIFN0YXIgV2FycyBmaWxtcz8gfCBKb2huIFdpbGxpYW1zIl0sICJoYXJkIjogWyJXaGljaCBlbGVtZW50IGhhcyB0aGUgYXRvbWljIG51bWJlciAxPyB8IEh5ZHJvZ2VuIiwgIldoaWNoIGVsZW1lbnQgaGFzIHRoZSBhdG9taWMgbnVtYmVyIDY/IHwgQ2FyYm9uIiwgIldoaWNoIGVsZW1lbnQgaGFzIHRoZSBjaGVtaWNhbCBzeW1ib2wgRmU/IHwgSXJvbiIsICJXaGljaCBlbGVtZW50IGhhcyB0aGUgY2hlbWljYWwgc3ltYm9sIEs/IHwgUG90YXNzaXVtIiwgIldoaWNoIGVsZW1lbnQgaGFzIHRoZSBjaGVtaWNhbCBzeW1ib2wgUGI/IHwgTGVhZCIsICJXaGljaCBlbGVtZW50IGhhcyB0aGUgY2hlbWljYWwgc3ltYm9sIFNuPyB8IFRpbiIsICJXaGF0IGlzIHRoZSBtb3N0IGFidW5kYW50IGVsZW1lbnQgaW4gdGhlIHVuaXZlcnNlPyB8IEh5ZHJvZ2VuIiwgIldoYXQgaXMgdGhlIGxpZ2h0ZXN0IG1ldGFsIG9uIHRoZSBwZXJpb2RpYyB0YWJsZT8gfCBMaXRoaXVtIiwgIkhvdyBtYW55IGVsZW1lbnRzIGFyZSBpbiB0aGUgcGVyaW9kaWMgdGFibGUgKGFzIGNvbW1vbmx5IHJlY29nbmlzZWQpPyB8IDExOCIsICJXaGF0IGlzIHRoZSBwSCBvZiBhIG5ldXRyYWwgc29sdXRpb24/IHwgNyAvIHNldmVuIiwgIldoYXQgcGFydGljbGUgaGFzIGEgbmVnYXRpdmUgY2hhcmdlIGluIGFuIGF0b20/IHwgRWxlY3Ryb24iLCAiV2hhdCBpcyB0aGUgc3BlZWQgb2YgbGlnaHQgYXBwcm94aW1hdGVseSwgaW4ga2lsb21ldHJlcyBwZXIgc2Vjb25kPyB8IDMwMDAwMCAvIDI5OTc5MiIsICJXaGF0IGlzIE5ld3RvbidzIHVuaXQgb2YgZm9yY2UgbmFtZWQgYWZ0ZXI/IHwgSXNhYWMgTmV3dG9uIC8gTmV3dG9uIiwgIldoYXQgc2NpZW50aXN0IHByb3Bvc2VkIG5hdHVyYWwgc2VsZWN0aW9uPyB8IENoYXJsZXMgRGFyd2luIC8gRGFyd2luIiwgIldoYXQgaXMgdGhlIHBvd2VyZnVsIG1pY3Jvc2NvcGUtcmV2ZWFsZWQgdW5pdCBvZiBoZXJlZGl0eSBjYWxsZWQ/IHwgR2VuZSIsICJXaGF0IGlzIHRoZSBjaGVtaWNhbCBmb3JtdWxhIGZvciB0YWJsZSBzYWx0PyB8IE5hQ2wiLCAiV2hhdCBwcm9jZXNzIGRvIHBsYW50cyB1c2UgdG8gbWFrZSBmb29kIGZyb20gc3VubGlnaHQ/IHwgUGhvdG9zeW50aGVzaXMiLCAiV2hhdCBpcyB0aGUgbG9uZ2VzdCBib25lIGluIHRoZSBodW1hbiBib2R5PyB8IEZlbXVyIC8gdGhpZ2ggYm9uZSIsICJXaGF0IGlzIHRoZSBzbWFsbGVzdCBib25lIGluIHRoZSBodW1hbiBib2R5PyB8IFN0YXBlcyIsICJIb3cgbWFueSBjaHJvbW9zb21lcyBkb2VzIGEgaHVtYW4gdHlwaWNhbGx5IGhhdmU/IHwgNDYgLyBmb3J0eSBzaXgiLCAiV2hhdCBpcyB0aGUgbWVkaWNhbCB0ZXJtIGZvciB0aGUgd2luZHBpcGU/IHwgVHJhY2hlYSIsICJXaGF0IGlzIHRoZSBsYXJnZXN0IGFydGVyeSBpbiB0aGUgaHVtYW4gYm9keT8gfCBBb3J0YSIsICJXaGljaCBtYXRoZW1hdGljYWwgY29uc3RhbnQgaXMgYXBwcm94aW1hdGVseSAzLjE0MTU5PyB8IFBpIiwgIldoaWNoIG51bWJlciBpcyBuZWl0aGVyIHByaW1lIG5vciBjb21wb3NpdGU/IHwgMSAvIG9uZSIsICJXaGF0IGlzIHRoZSBvbmx5IGV2ZW4gcHJpbWUgbnVtYmVyPyB8IDIgLyB0d28iLCAiV2hhdCBkbyB5b3UgY2FsbCBhIG51bWJlciB0aGF0IHJlYWRzIHRoZSBzYW1lIGJhY2t3YXJkcz8gfCBQYWxpbmRyb21lIiwgIldoYXQgaXMgdGhlIHN1bSBvZiB0aGUgYW5nbGVzIGluIGEgdHJpYW5nbGUsIGluIGRlZ3JlZXM/IHwgMTgwIiwgIldoYXQgaXMgMTIgc3F1YXJlZD8gfCAxNDQiLCAiV2hhdCBpcyB0aGUgdGVybSBmb3IgdGhlIGxvbmdlc3Qgc2lkZSBvZiBhIHJpZ2h0LWFuZ2xlZCB0cmlhbmdsZT8gfCBIeXBvdGVudXNlIiwgIldoYXQgaXMgdGhlIHZhbHVlIG9mIDIgdG8gdGhlIHBvd2VyIG9mIDEwPyB8IDEwMjQiLCAiV2hhdCBpcyB0aGUgRmlib25hY2NpIG51bWJlciB0aGF0IGZvbGxvd3MgNSBhbmQgOD8gfCAxMyAvIHRoaXJ0ZWVuIiwgIldoYXQgaXMgdGhlIGNhcGl0YWwgY2l0eSBvZiBTd2l0emVybGFuZD8gfCBCZXJuIiwgIldoYXQgaXMgdGhlIGNhcGl0YWwgY2l0eSBvZiBJY2VsYW5kPyB8IFJleWtqYXZpayIsICJXaGF0IGlzIHRoZSBjYXBpdGFsIGNpdHkgb2YgTmV3IFplYWxhbmQ/IHwgV2VsbGluZ3RvbiIsICJXaGF0IGlzIHRoZSBjYXBpdGFsIGNpdHkgb2YgTW9yb2Njbz8gfCBSYWJhdCIsICJXaGF0IGlzIHRoZSBjYXBpdGFsIGNpdHkgb2YgRmlubGFuZD8gfCBIZWxzaW5raSIsICJXaGF0IGlzIHRoZSBjYXBpdGFsIGNpdHkgb2YgSHVuZ2FyeT8gfCBCdWRhcGVzdCIsICJXaGF0IGlzIHRoZSBjYXBpdGFsIGNpdHkgb2YgQXVzdHJpYT8gfCBWaWVubmEiLCAiV2hhdCBpcyB0aGUgY2FwaXRhbCBjaXR5IG9mIFZpZXRuYW0/IHwgSGFub2kiLCAiV2hhdCBpcyB0aGUgY2FwaXRhbCBjaXR5IG9mIEthemFraHN0YW4/IHwgQXN0YW5hIC8gTnVyLVN1bHRhbiIsICJXaGF0IGlzIHRoZSBjYXBpdGFsIGNpdHkgb2YgQ3JvYXRpYT8gfCBaYWdyZWIiLCAiV2hhdCBpcyB0aGUgY2FwaXRhbCBjaXR5IG9mIENoaWxlPyB8IFNhbnRpYWdvIiwgIldoYXQgaXMgdGhlIGNhcGl0YWwgY2l0eSBvZiBOaWdlcmlhPyB8IEFidWphIiwgIkhvdyBtYW55IHRpbWUgem9uZXMgZG9lcyBSdXNzaWEgc3Bhbj8gfCAxMSAvIGVsZXZlbiIsICJXaGljaCBpcyB0aGUgb25seSBjb250aW5lbnQgd2l0aG91dCBhIGRlc2VydD8gfCBFdXJvcGUiLCAiV2hhdCBpcyB0aGUgZGVlcGVzdCBsYWtlIGluIHRoZSB3b3JsZD8gfCBMYWtlIEJhaWthbCAvIEJhaWthbCIsICJXaGljaCBzdHJhaXQgc2VwYXJhdGVzIEV1cm9wZSBhbmQgQWZyaWNhIGF0IHRoZWlyIGNsb3Nlc3QgcG9pbnQ/IHwgU3RyYWl0IG9mIEdpYnJhbHRhciAvIEdpYnJhbHRhciIsICJXaGF0IGlzIHRoZSBsYXJnZXN0IGlzbGFuZCBpbiB0aGUgd29ybGQ/IHwgR3JlZW5sYW5kIiwgIldoaWNoIHJpdmVyIHJ1bnMgdGhyb3VnaCBQYXJpcz8gfCBTZWluZSIsICJXaGljaCBtb3VudGFpbiByYW5nZSBzZXBhcmF0ZXMgRXVyb3BlIGZyb20gQXNpYT8gfCBVcmFscyAvIFVyYWwgTW91bnRhaW5zIiwgIldoYXQgaXMgdGhlIGRyaWVzdCBwbGFjZSBvbiBFYXJ0aD8gfCBBdGFjYW1hIERlc2VydCAvIEF0YWNhbWEiLCAiV2hvIHdyb3RlIHRoZSBub3ZlbCAxOTg0PyB8IEdlb3JnZSBPcndlbGwgLyBPcndlbGwiLCAiV2hvIHdyb3RlIFdhciBhbmQgUGVhY2U/IHwgTGVvIFRvbHN0b3kgLyBUb2xzdG95IiwgIldobyB3cm90ZSBQcmlkZSBhbmQgUHJlanVkaWNlPyB8IEphbmUgQXVzdGVuIC8gQXVzdGVuIiwgIldobyB3cm90ZSBUaGUgT2xkIE1hbiBhbmQgdGhlIFNlYT8gfCBFcm5lc3QgSGVtaW5nd2F5IC8gSGVtaW5nd2F5IiwgIldobyB3cm90ZSB0aGUgU2hlcmxvY2sgSG9sbWVzIHN0b3JpZXM/IHwgQXJ0aHVyIENvbmFuIERveWxlIC8gQ29uYW4gRG95bGUiLCAiV2hvIHdyb3RlIFRoZSBEaXZpbmUgQ29tZWR5PyB8IERhbnRlIC8gRGFudGUgQWxpZ2hpZXJpIiwgIldoaWNoIFJ1c3NpYW4gYXV0aG9yIHdyb3RlIENyaW1lIGFuZCBQdW5pc2htZW50PyB8IERvc3RvZXZza3kgLyBGeW9kb3IgRG9zdG9ldnNreSIsICJXaG8gY29tcG9zZWQgVGhlIEZvdXIgU2Vhc29ucz8gfCBWaXZhbGRpIC8gQW50b25pbyBWaXZhbGRpIiwgIldobyBwYWludGVkIEd1ZXJuaWNhPyB8IFBhYmxvIFBpY2Fzc28gLyBQaWNhc3NvIiwgIldobyBzY3VscHRlZCB0aGUgc3RhdHVlIG9mIERhdmlkPyB8IE1pY2hlbGFuZ2VsbyIsICJXaGljaCBhcnRpc3QgcGFpbnRlZCB0aGUgU2lzdGluZSBDaGFwZWwgY2VpbGluZz8gfCBNaWNoZWxhbmdlbG8iLCAiV2hhdCBhcnQgbW92ZW1lbnQgaXMgU2FsdmFkb3IgRGFsaSBhc3NvY2lhdGVkIHdpdGg/IHwgU3VycmVhbGlzbSIsICJJbiB3aGF0IHllYXIgZGlkIHRoZSBGcmVuY2ggUmV2b2x1dGlvbiBiZWdpbj8gfCAxNzg5IiwgIkluIHdoYXQgeWVhciBkaWQgQ2hyaXN0b3BoZXIgQ29sdW1idXMgcmVhY2ggdGhlIEFtZXJpY2FzPyB8IDE0OTIiLCAiSW4gd2hhdCB5ZWFyIGRpZCB0aGUgZmlyc3QgbWFuIGxhbmQgb24gdGhlIE1vb24/IHwgMTk2OSIsICJJbiB3aGF0IHllYXIgZGlkIHRoZSBGaXJzdCBXb3JsZCBXYXIgYmVnaW4/IHwgMTkxNCIsICJXaGljaCB0cmVhdHkgZW5kZWQgdGhlIEZpcnN0IFdvcmxkIFdhcj8gfCBUcmVhdHkgb2YgVmVyc2FpbGxlcyAvIFZlcnNhaWxsZXMiLCAiV2hvIHdhcyB0aGUgQnJpdGlzaCBQcmltZSBNaW5pc3RlciBkdXJpbmcgbW9zdCBvZiBXb3JsZCBXYXIgSUk/IHwgV2luc3RvbiBDaHVyY2hpbGwgLyBDaHVyY2hpbGwiLCAiV2hpY2ggRWd5cHRpYW4gcXVlZW4gd2FzIGZhbW91c2x5IGludm9sdmVkIHdpdGggQ2Flc2FyIGFuZCBNYXJrIEFudG9ueT8gfCBDbGVvcGF0cmEiLCAiV2hhdCB3YXMgdGhlIG5hbWUgb2YgdGhlIGZpcnN0IGFydGlmaWNpYWwgc2F0ZWxsaXRlIGxhdW5jaGVkIGludG8gc3BhY2U/IHwgU3B1dG5payAvIFNwdXRuaWsgMSIsICJXaGljaCBlbXBpcmUgd2FzIGxlZCBieSBHZW5naGlzIEtoYW4/IHwgTW9uZ29sIC8gTW9uZ29sIEVtcGlyZSIsICJXaG8gZGlzY292ZXJlZCBwZW5pY2lsbGluPyB8IEFsZXhhbmRlciBGbGVtaW5nIC8gRmxlbWluZyIsICJXaGljaCBhbmNpZW50IHdvbmRlciBzdGlsbCBzdGFuZHMgaW4gRWd5cHQgdG9kYXk/IHwgR3JlYXQgUHlyYW1pZCAvIFB5cmFtaWQgb2YgR2l6YSIsICJXaGF0IGRvZXMgdGhlIFwiRFwiIGluIHRoZSBTT0xJRCBwcmluY2lwbGVzIHN0YW5kIGZvcj8gfCBEZXBlbmRlbmN5IEludmVyc2lvbiIsICJJbiBHaXQsIHdoaWNoIGNvbW1hbmQgdW5kb2VzIHRoZSBsYXN0IGNvbW1pdCBidXQga2VlcHMgY2hhbmdlcyBzdGFnZWQ/IHwgZ2l0IHJlc2V0IC0tc29mdCBIRUFEfjEiLCAiSW4gU2NydW0sIHdoYXQgaXMgYSBzcGlrZT8gfCBBIHRpbWUtYm94ZWQgcmVzZWFyY2ggb3IgaW52ZXN0aWdhdGlvbiB0YXNrIiwgIldoYXQgZG9lcyB0aGUgYWNyb255bSBBUEkgc3RhbmQgZm9yPyB8IEFwcGxpY2F0aW9uIFByb2dyYW1taW5nIEludGVyZmFjZSIsICJXaGljaCBzb3J0aW5nIGFsZ29yaXRobSBoYXMgYSB3b3JzdC1jYXNlIHRpbWUgY29tcGxleGl0eSBvZiBPKG4gc3F1YXJlZCkgYW5kIGEgYnViYmxpbmcgbmFtZT8gfCBCdWJibGUgc29ydCIsICJXaG8gaXMgY3JlZGl0ZWQgYXMgdGhlIGZpcnN0IGNvbXB1dGVyIHByb2dyYW1tZXI/IHwgQWRhIExvdmVsYWNlIC8gTG92ZWxhY2UiLCAiV2hhdCBkb2VzIFJBTSBzdGFuZCBmb3I/IHwgUmFuZG9tIEFjY2VzcyBNZW1vcnkiLCAiV2hpY2ggcGxhbmV0IGhhcyB0aGUgbW9zdCBtb29ucyBpbiBvdXIgc29sYXIgc3lzdGVtPyB8IFNhdHVybiIsICJXaGF0IGlzIHRoZSBjbG9zZXN0IHN0YXIgdG8gRWFydGggKG90aGVyIHRoYW4gdGhlIFN1bik/IHwgUHJveGltYSBDZW50YXVyaSIsICJXaGF0IGlzIHRoZSBuYW1lIG9mIHRoZSBib3VuZGFyeSBhcm91bmQgYSBibGFjayBob2xlPyB8IEV2ZW50IGhvcml6b24iLCAiSG93IGxvbmcgZG9lcyBsaWdodCBmcm9tIHRoZSBTdW4gdGFrZSB0byByZWFjaCBFYXJ0aCwgcm91Z2hseT8gfCA4IG1pbnV0ZXMgLyA4IiwgIldoYXQgZ2FsYXh5IGlzIGNsb3Nlc3QgdG8gdGhlIE1pbGt5IFdheT8gfCBBbmRyb21lZGEiLCAiV2hhdCBpcyB0aGUgdGVybSBmb3IgYSBzdGFyIHRoYXQgc3VkZGVubHkgZXhwbG9kZXM/IHwgU3VwZXJub3ZhIiwgIldoYXQgdW5pdCBtZWFzdXJlcyB0aGUgZGlzdGFuY2UgbGlnaHQgdHJhdmVscyBpbiBhIHllYXI/IHwgTGlnaHQgeWVhciIsICJXaG8gcHJvcG9zZWQgdGhhdCB0aGUgRWFydGggb3JiaXRzIHRoZSBTdW4/IHwgQ29wZXJuaWN1cyAvIE5pY29sYXVzIENvcGVybmljdXMiLCAiV2hhdCBpcyB0aGUgaG90dGVzdCBwbGFuZXQgaW4gb3VyIHNvbGFyIHN5c3RlbT8gfCBWZW51cyIsICJXaGF0IGlzIHRoZSBzdHVkeSBvZiB3ZWF0aGVyIGNhbGxlZD8gfCBNZXRlb3JvbG9neSIsICJXaGF0IGlzIHRoZSBzdHVkeSBvZiBlYXJ0aHF1YWtlcyBjYWxsZWQ/IHwgU2Vpc21vbG9neSIsICJXaGF0IGlzIHRoZSBzdHVkeSBvZiBmdW5naSBjYWxsZWQ/IHwgTXljb2xvZ3kiLCAiV2hhdCBpcyB0aGUgZmVhciBvZiBzcGlkZXJzIGNhbGxlZD8gfCBBcmFjaG5vcGhvYmlhIiwgIldoYXQgaXMgdGhlIGZlYXIgb2YgY29uZmluZWQgc3BhY2VzIGNhbGxlZD8gfCBDbGF1c3Ryb3Bob2JpYSIsICJXaGF0IGlzIHRoZSBtZWRpY2FsIHRlcm0gZm9yIGhpZ2ggYmxvb2QgcHJlc3N1cmU/IHwgSHlwZXJ0ZW5zaW9uIiwgIldoYXQgd29yZCBtZWFucyBhIGRvY3RvciB3aG8gcGVyZm9ybXMgb3BlcmF0aW9ucz8gfCBTdXJnZW9uIiwgIldoYXQgaXMgdGhlIHNjaWVudGlmaWMgbmFtZSBmb3IgdGhlIGtuZWVjYXA/IHwgUGF0ZWxsYSIsICJXaGF0IGlzIHRoZSB0ZXJtIGZvciBhbmltYWxzIHRoYXQgZWF0IGJvdGggcGxhbnRzIGFuZCBtZWF0PyB8IE9tbml2b3JlcyAvIG9tbml2b3JlIiwgIldoYXQgaXMgYSBncm91cCBvZiBjcm93cyBjYWxsZWQ/IHwgTXVyZGVyIiwgIldoYXQgaXMgYSBncm91cCBvZiBsaW9ucyBjYWxsZWQ/IHwgUHJpZGUiLCAiV2hhdCBpcyB0aGUgb25seSBiaXJkIHRoYXQgY2FuIGZseSBiYWNrd2FyZHM/IHwgSHVtbWluZ2JpcmQiLCAiV2hhdCBpcyB0aGUgbGFyZ2VzdCBsaXZpbmcgc3BlY2llcyBvZiBsaXphcmQ/IHwgS29tb2RvIGRyYWdvbiIsICJXaGF0IGlzIHRoZSBtb3N0IHZlbm9tb3VzIGNyZWF0dXJlIGluIHRoZSBvY2Vhbj8gfCBCb3ggamVsbHlmaXNoIiwgIldoYXQgYW5pbWFsIGhhcyB0aGUgbG9uZ2VzdCBsaWZlc3Bhbj8gfCBUb3J0b2lzZSAvIGdpYW50IHRvcnRvaXNlIC8gR3JlZW5sYW5kIHNoYXJrIiwgIldoaWNoIG1hbW1hbCBsYXlzIGVnZ3MgYW5kIGhhcyBhIGR1Y2stbGlrZSBiaWxsPyB8IFBsYXR5cHVzIiwgIldoYXQgaXMgdGhlIGNvbGxlY3RpdmUgbmFtZSBmb3IgYSBncm91cCBvZiBqZWxseWZpc2g/IHwgU21hY2sgLyBibG9vbSIsICJIb3cgbWFueSBsZWdzIGRvZXMgYSBsb2JzdGVyIGhhdmU/IHwgMTAgLyB0ZW4iLCAiV2hpY2ggU2hha2VzcGVhcmUgcGxheSBmZWF0dXJlcyB0aGUgbGluZSBcIlRvIGJlIG9yIG5vdCB0byBiZVwiPyB8IEhhbWxldCIsICJXaGljaCBub3ZlbCBiZWdpbnMgd2l0aCBcIkNhbGwgbWUgSXNobWFlbFwiPyB8IE1vYnkgRGljayIsICJXaGF0IGlzIHRoZSBsb25nZXN0LXJ1bm5pbmcgbXVzaWNhbCBpbiBCcm9hZHdheSBoaXN0b3J5PyB8IFRoZSBQaGFudG9tIG9mIHRoZSBPcGVyYSAvIFBoYW50b20gb2YgdGhlIE9wZXJhIiwgIkluIG11c2ljLCBob3cgbWFueSBsaW5lcyBhcmUgb24gYSBzdGFuZGFyZCBtdXNpY2FsIHN0YWZmPyB8IDUgLyBmaXZlIiwgIldoYXQgdGVybSBkZXNjcmliZXMgdGhlIHNwZWVkIG9mIGEgcGllY2Ugb2YgbXVzaWM/IHwgVGVtcG8iLCAiV2hhdCBJdGFsaWFuIHRlcm0gbWVhbnMgdmVyeSBxdWlldCBpbiBtdXNpYz8gfCBQaWFuaXNzaW1vIiwgIkhvdyBtYW55IGtleXMgYXJlIG9uIGEgc3RhbmRhcmQgZnVsbC1zaXplIHBpYW5vPyB8IDg4IC8gZWlnaHR5IGVpZ2h0IiwgIldobyBjb21wb3NlZCB0aGUgb3BlcmEgVGhlIE1hZ2ljIEZsdXRlPyB8IE1vemFydCAvIFdvbGZnYW5nIEFtYWRldXMgTW96YXJ0IiwgIldoYXQgaXMgdGhlIGhpZ2hlc3QgZmVtYWxlIHNpbmdpbmcgdm9pY2U/IHwgU29wcmFubyIsICJXaGljaCBsYW5ndWFnZSBoYXMgbm8gb2ZmaWNpYWwgd3JpdHRlbiBmb3JtIG9mIGEgd2lkZSBhbHBoYWJldCBidXQgdXNlcyBjaGFyYWN0ZXJzLCBzcG9rZW4gaW4gQ2hpbmE/IHwgTWFuZGFyaW4gLyBDaGluZXNlIiwgIldoYXQgZG9lcyB0aGUgTGF0aW4gcGhyYXNlIFwiY2FycGUgZGllbVwiIG1lYW4/IHwgU2VpemUgdGhlIGRheSIsICJXaGF0IGRvZXMgXCJldCBjZXRlcmFcIiB1c3VhbGx5IGdldCBzaG9ydGVuZWQgdG8/IHwgZXRjIiwgIldoYXQgaXMgdGhlIHRlcm0gZm9yIGEgd29yZCB0aGF0IGlzIG9wcG9zaXRlIGluIG1lYW5pbmcgdG8gYW5vdGhlcj8gfCBBbnRvbnltIiwgIkhvdyBtYW55IGxldHRlcnMgYXJlIGluIHRoZSBHcmVlayBhbHBoYWJldD8gfCAyNCAvIHR3ZW50eSBmb3VyIiwgIldoYXQgaXMgdGhlIGZpcnN0IGxldHRlciBvZiB0aGUgR3JlZWsgYWxwaGFiZXQ/IHwgQWxwaGEiLCAiV2hhdCBpcyB0aGUgbGFzdCBsZXR0ZXIgb2YgdGhlIEdyZWVrIGFscGhhYmV0PyB8IE9tZWdhIiwgIldoYXQgaXMgdGhlIGxvbmdlc3Qgcml2ZXIgaW4gRXVyb3BlPyB8IFZvbGdhIiwgIldoaWNoIHZpdGFtaW4gaXMgYWxzbyBrbm93biBhcyBhc2NvcmJpYyBhY2lkPyB8IFZpdGFtaW4gQyAvIEMiLCAiV2hhdCBpcyB0aGUgcmFyZXN0IGJsb29kIHR5cGUgaW4gaHVtYW5zPyB8IEFCIG5lZ2F0aXZlIC8gQUItIiwgIldoYXQgbWV0YWwgaXMgdGhlIGJlc3QgbmF0dXJhbCBjb25kdWN0b3Igb2YgZWxlY3RyaWNpdHk/IHwgU2lsdmVyIiwgIldoYXQgaXMgdGhlIHRlcm0gZm9yIGEgc3Vic3RhbmNlIHRoYXQgc3BlZWRzIHVwIGEgY2hlbWljYWwgcmVhY3Rpb24/IHwgQ2F0YWx5c3QiLCAiV2hhdCBpcyB0aGUgU0kgdW5pdCBvZiBlbGVjdHJpYyBjdXJyZW50PyB8IEFtcGVyZSAvIGFtcCIsICJXaGF0IGlzIHRoZSBTSSB1bml0IG9mIGZyZXF1ZW5jeT8gfCBIZXJ0eiIsICJXaGF0IGlzIHRoZSBmcmVlemluZyBwb2ludCBvZiB3YXRlciBpbiBLZWx2aW4/IHwgMjczIC8gMjczLjE1IiwgIldoYXQgaXMgdGhlIGNhcGl0YWwgY2l0eSBvZiBCdWxnYXJpYT8gfCBTb2ZpYSIsICJXaGF0IGlzIHRoZSBjYXBpdGFsIGNpdHkgb2YgU2xvdmVuaWE/IHwgTGp1YmxqYW5hIiwgIldoYXQgaXMgdGhlIGNhcGl0YWwgY2l0eSBvZiBQZXJ1PyB8IExpbWEiLCAiV2hhdCBpcyB0aGUgY2FwaXRhbCBjaXR5IG9mIEN1YmE/IHwgSGF2YW5hIiwgIldoYXQgaXMgdGhlIGNhcGl0YWwgY2l0eSBvZiBUaGFpbGFuZD8gfCBCYW5na29rIiwgIldoYXQgaXMgdGhlIGNhcGl0YWwgY2l0eSBvZiBNb25nb2xpYT8gfCBVbGFhbmJhYXRhciIsICJXaGF0IGlzIHRoZSBjYXBpdGFsIGNpdHkgb2YgRXRoaW9waWE/IHwgQWRkaXMgQWJhYmEiLCAiV2hhdCBpcyB0aGUgc21hbGxlc3QgaW5kZXBlbmRlbnQgY291bnRyeSBpbiBBZnJpY2E/IHwgU2V5Y2hlbGxlcyIsICJXaGljaCBjb3VudHJ5IGhhcyB0aGUgbW9zdCBuYXR1cmFsIGxha2VzIGluIHRoZSB3b3JsZD8gfCBDYW5hZGEiLCAiV2hhdCBpcyB0aGUgbG9uZ2VzdCBtb3VudGFpbiByYW5nZSBpbiB0aGUgd29ybGQ/IHwgQW5kZXMiLCAiV2hpY2ggdHdvIGNvdW50cmllcyBzaGFyZSB0aGUgbG9uZ2VzdCBpbnRlcm5hdGlvbmFsIGJvcmRlcj8gfCBVU0EgYW5kIENhbmFkYSAvIENhbmFkYSBhbmQgVVNBIiwgIldoYXQgaXMgdGhlIG9mZmljaWFsIGxhbmd1YWdlIG9mIEF1c3RyaWE/IHwgR2VybWFuIiwgIldoaWNoIHJpdmVyIGlzIHRoZSBsb25nZXN0IGluIEFzaWE/IHwgWWFuZ3R6ZSIsICJXaGF0IGlzIHRoZSBsYXJnZXN0IGZyZXNod2F0ZXIgbGFrZSBpbiB0aGUgd29ybGQgYnkgc3VyZmFjZSBhcmVhPyB8IExha2UgU3VwZXJpb3IgLyBTdXBlcmlvciIsICJXaGljaCBlbGVtZW50IGlzIHRoZSBtb3N0IGFidW5kYW50IGluIHRoZSBFYXJ0aCdzIGNydXN0PyB8IE94eWdlbiIsICJXaGF0IGlzIHRoZSBhdG9taWMgbnVtYmVyIG9mIGNhcmJvbj8gfCA2IC8gc2l4IiwgIldoYXQgaXMgdGhlIGhhcmRlc3Qga25vd24gbmF0dXJhbCBtYXRlcmlhbCBhZnRlciBkaWFtb25kPyB8IENvcnVuZHVtIC8gc2FwcGhpcmUiLCAiV2hhdCBpcyB0aGUgY2hlbWljYWwgc3ltYm9sIGZvciBtZXJjdXJ5PyB8IEhnIiwgIldoYXQgaXMgYWJzb2x1dGUgemVybyBpbiBkZWdyZWVzIENlbHNpdXM/IHwgLTI3MyAvIC0yNzMuMTUiLCAiV2hhdCBpcyB0aGUgbW9zdCByZWFjdGl2ZSBncm91cCBvZiBlbGVtZW50cyBpbiB0aGUgcGVyaW9kaWMgdGFibGU/IHwgQWxrYWxpIG1ldGFscyAvIGdyb3VwIDEiLCAiV2hvIGRldmVsb3BlZCB0aGUgbGF3cyBvZiBwbGFuZXRhcnkgbW90aW9uPyB8IEtlcGxlciAvIEpvaGFubmVzIEtlcGxlciIsICJXaGF0IGlzIHRoZSBuYW1lIG9mIHRoZSBmb3JjZSB0aGF0IG9wcG9zZXMgbW90aW9uIGJldHdlZW4gc3VyZmFjZXM/IHwgRnJpY3Rpb24iLCAiV2hhdCBkb2VzIEROQSBzdGFuZCBmb3I/IHwgRGVveHlyaWJvbnVjbGVpYyBhY2lkIiwgIldoYXQgaXMgdGhlIHBvd2VyaG91c2UgcHJvY2VzcyBieSB3aGljaCBjZWxscyByZWxlYXNlIGVuZXJneT8gfCBSZXNwaXJhdGlvbiIsICJXaGF0IGlzIHRoZSB0ZXJtIGZvciBhbiBhbmltYWwgd2l0aCBhIGJhY2tib25lPyB8IFZlcnRlYnJhdGUiLCAiV2hvIHdyb3RlIHRoZSB0cmFnZWR5IE1hY2JldGg/IHwgV2lsbGlhbSBTaGFrZXNwZWFyZSAvIFNoYWtlc3BlYXJlIiwgIldobyB3cm90ZSBUaGUgR3JlYXQgR2F0c2J5PyB8IEYgU2NvdHQgRml0emdlcmFsZCAvIEZpdHpnZXJhbGQiLCAiV2hvIGNvbXBvc2VkIEVpbmUga2xlaW5lIE5hY2h0bXVzaWs/IHwgTW96YXJ0IiwgIldobyBwYWludGVkIFRoZSBCaXJ0aCBvZiBWZW51cz8gfCBCb3R0aWNlbGxpIC8gU2FuZHJvIEJvdHRpY2VsbGkiLCAiV2hpY2ggbm92ZWwgZmVhdHVyZXMgdGhlIGNoYXJhY3RlciBBdHRpY3VzIEZpbmNoPyB8IFRvIEtpbGwgYSBNb2NraW5nYmlyZCIsICJXaGF0IGlzIHRoZSB0ZXJtIGZvciBhIHBvZW0gb2YgMTQgbGluZXM/IHwgU29ubmV0IiwgIldoaWNoIEl0YWxpYW4gZXhwbG9yZXIgZG9lcyBBbWVyaWNhIHRha2UgYSB2ZXJzaW9uIG9mIGl0cyBuYW1lIGZyb20/IHwgQW1lcmlnbyBWZXNwdWNjaSAvIFZlc3B1Y2NpIiwgIkluIHdoYXQgeWVhciBkaWQgdGhlIFJvbWFuIEVtcGlyZSdzIHdlc3Rlcm4gaGFsZiBmYWxsPyB8IDQ3NiIsICJXaGljaCBjaXZpbGlzYXRpb24gYnVpbHQgTWFjaHUgUGljY2h1PyB8IEluY2EgLyBJbmNhcyIsICJXaG8gd2FzIHRoZSBmaXJzdCBlbXBlcm9yIG9mIFJvbWU/IHwgQXVndXN0dXMiLCAiV2hpY2ggdHJlYXR5IGVzdGFibGlzaGVkIHRoZSBFdXJvcGVhbiBFY29ub21pYyBDb21tdW5pdHkgaW4gMTk1Nz8gfCBUcmVhdHkgb2YgUm9tZSIsICJXaG8gd2FzIHRoZSBsb25nZXN0LXJlaWduaW5nIG1vbmFyY2ggaW4gd29ybGQgaGlzdG9yeSB3aXRoIGEgY29uZmlybWVkIGxlbmd0aD8gfCBMb3VpcyBYSVYiLCAiV2hhdCB3YXMgdGhlIG5hbWUgb2YgdGhlIGZpcnN0IHN1Y2Nlc3NmdWwgcG93ZXJlZCBhZXJvcGxhbmUncyBtYWtlcnM/IHwgV3JpZ2h0IGJyb3RoZXJzIC8gdGhlIFdyaWdodCBicm90aGVycyIsICJXaGljaCBhbmNpZW50IGNpdHkgd2FzIGRlc3Ryb3llZCBieSB0aGUgZXJ1cHRpb24gb2YgTW91bnQgVmVzdXZpdXM/IHwgUG9tcGVpaSIsICJXaGF0IGlzIHRoZSB0ZXJtIGZvciB3b3JkcyB0aGF0IHNvdW5kIHRoZSBzYW1lIGJ1dCBoYXZlIGRpZmZlcmVudCBtZWFuaW5ncz8gfCBIb21vcGhvbmVzIiwgIldoYXQgaXMgdGhlIGxvbmdlc3Qgd29yZCBwYXJ0IG1lYW5pbmcgZmVhciwgYXMgYSBzdWZmaXg/IHwgcGhvYmlhIiwgIkhvdyBtYW55IGJvbmVzIGRvZXMgYSBzaGFyayBoYXZlPyB8IDAgLyB6ZXJvIC8gbm9uZSIsICJXaGF0IGlzIHRoZSBvbmx5IGNvbnRpbmVudCB0aGF0IGlzIGFsc28gYSBjb3VudHJ5PyB8IEF1c3RyYWxpYSIsICJXaGF0IGlzIHRoZSBsYXJnZXN0IHR5cGUgb2YgcGVuZ3Vpbj8gfCBFbXBlcm9yIHBlbmd1aW4gLyBlbXBlcm9yIiwgIldoYXQgaXMgdGhlIHRlcm0gZm9yIGEgZ3JvdXAgb2Ygc3RhcnMgZm9ybWluZyBhIHBhdHRlcm4/IHwgQ29uc3RlbGxhdGlvbiIsICJXaGF0IGlzIHRoZSBjbG9zZXN0IGdhbGF4eSB0aGF0IHdpbGwgY29sbGlkZSB3aXRoIHRoZSBNaWxreSBXYXk/IHwgQW5kcm9tZWRhIiwgIldoYXQgaXMgdGhlIFNJIGJhc2UgdW5pdCBvZiB0ZW1wZXJhdHVyZT8gfCBLZWx2aW4iLCAiV2hhdCBpcyB0aGUgdGVybSBmb3IgdGhlIGNoYW5nZSBvZiBhIGdhcyBkaXJlY3RseSBpbnRvIGEgc29saWQ/IHwgRGVwb3NpdGlvbiIsICJXaGF0IGlzIHRoZSBtb3N0IG1hbGxlYWJsZSBtZXRhbD8gfCBHb2xkIl19";
+  function decodePool(){ try{ return JSON.parse(decodeURIComponent(escape(atob(POOL_B64)))); }catch(e){ return {easy:[],medium:[],hard:[]}; } }
+  var lastAutoQ="";
+  function pickQuestions(target){
+    target = Math.max(1, target||12);
+    var pool=decodePool(), per=Math.ceil(target/3), out=[];
+    ["easy","medium","hard"].forEach(function(tier){ var arr=(pool[tier]||[]).slice(); shuffle(arr); out=out.concat(arr.slice(0, Math.min(per, arr.length))); });
+    return out.slice(0, target).join("\n");   // easy→medium→hard, trimmed to the requested number
+  }
+  function parseQuestions(text){
+    return text.split("\n").map(function(line){ var s=line.trim(); if(!s) return null; var i=s.indexOf("|"); if(i<0) return {q:s,answer:null}; return {q:s.slice(0,i).trim(), answer:s.slice(i+1).trim()||null}; }).filter(Boolean);
+  }
+  function fillRandomQuestions(){ var q=pickQuestions(); $("questions").value=q; lastAutoQ=q; }  // fresh randomised set each new room/rematch
+
+  // ============ LANDING ============
+  $("hostBtn").onclick=function(){
+    withAuth(function(secureId){
+      role="host";amEngine=true;document.body.classList.add("role-host");
+      fillRandomQuestions();
+      roomCode=rnd(4);myId=secureId;
+      refMeta=db.ref("rooms/"+roomCode+"/meta");
+      refPlayers=db.ref("rooms/"+roomCode+"/players");
+      refMeta.set({state:"lobby",createdAt:SV.TIMESTAMP,hostId:myId,hostConnected:true});
+      // Keep the room if the host's connection drops, so they can rejoin. Only
+      // flag the host as away; the room is deleted solely via "Close room".
+      refMeta.child("hostConnected").onDisconnect().set(false);
+      $("lobbyCode").textContent=roomCode;$("gameCode").textContent=roomCode;
+      attachListeners();
+      saveSession();
+      show("lobby");
+    });
+  };
+  function doJoin(code, name, errId){
+    code=(code||"").trim().toUpperCase();
+    name=(name||"").trim();
+    var setErr=function(m){ var e=$(errId); if(e) e.textContent=m; };
+    setErr("");
+    if(code.length<4){ setErr("Enter the 4-letter room code."); return; }
+    if(!name){ setErr("Enter your name."); return; }
+    if(!nameIsClean(name)){ setErr("Please pick a friendly name — that one isn't allowed."); return; }
+    withAuth(function(secureId){
+      db.ref("rooms/"+code+"/meta").get().then(function(snap){
+        if(!snap.exists()){ setErr("That game isn't available — the room may have closed."); return; }
+        var st=snap.val().state;
+        if(st==="done"){ setErr("That game has just finished — ask the host to start a new one."); return; }
+        var lateJoin = (st && st!=="lobby");   // game already running → join to watch/play along, can't win
+        role="player";document.body.classList.add("role-player");
+        roomCode=code;myId=secureId;myName=name;
+        refMeta=db.ref("rooms/"+roomCode+"/meta");
+        refPlayers=db.ref("rooms/"+roomCode+"/players");
+        var me=refPlayers.child(myId);
+        me.set({name:name, alive:!lateJoin, spectator: lateJoin?true:null, connected:true, joinedAt:SV.TIMESTAMP});
+        me.onDisconnect().update({connected:false});   // keep the record so a dropped player can rejoin
+        $("gameCode").textContent=roomCode;
+        attachListeners();
+        saveSession();
+        show("game");
+      }).catch(function(e){console.error(e); setErr("Couldn't reach the room. Check your connection.");});
+    });
+  }
+  $("joinBtn").onclick=function(){ doJoin($("joinCode").value, $("joinName").value, "joinErr"); };
+  $("joinCode").addEventListener("keydown",function(e){if(e.key==="Enter"){$("joinName").focus();}});
+  $("joinName").addEventListener("keydown",function(e){if(e.key==="Enter"){$("joinBtn").click();}});
+
+  // ---- hostless 1 v 1: the creator is a normal player whose device also runs the engine ----
+  $("quickBtn").onclick=function(){
+    var nm=($("quickName").value||"").trim();
+    $("quickErr").textContent="";
+    if(!nm){ $("quickErr").textContent="Enter your name."; return; }
+    if(!nameIsClean(nm)){ $("quickErr").textContent="Please pick a friendly name — that one isn't allowed."; return; }
+    withAuth(function(secureId){
+      role="player"; amEngine=true; selfPlay=true; selfPlayStarting=false; myName=nm;
+      document.body.classList.add("role-player");
+      fillRandomQuestions();                                  // engine's question set (hidden textarea)
+      roomCode=rnd(4); myId=secureId;
+      refMeta=db.ref("rooms/"+roomCode+"/meta");
+      refPlayers=db.ref("rooms/"+roomCode+"/players");
+      refMeta.set({state:"lobby",createdAt:SV.TIMESTAMP,hostId:myId,hostConnected:true,selfPlay:true});
+      refMeta.child("hostConnected").onDisconnect().set(false);   // keep the room if the engine drops, for rejoin
+      var me=refPlayers.child(myId);
+      me.set({name:nm, alive:true, connected:true, joinedAt:SV.TIMESTAMP});
+      me.onDisconnect().update({connected:false});
+      $("gameCode").textContent=roomCode;
+      attachListeners();
+      saveSession();
+      show("game");
+    });
+  };
+  $("quickName").addEventListener("keydown",function(e){if(e.key==="Enter"){$("quickBtn").click();}});
+
+  // ---- invite link (any device: open the link, code is pre-filled) ----
+  function inviteUrl(){ return location.origin+location.pathname+"?room="+(roomCode||""); }
+  function copyInvite(btn){
+    if(!roomCode) return;
+    var u=inviteUrl(), orig=btn.textContent;
+    var ok=function(){ btn.textContent="Link copied!"; setTimeout(function(){btn.textContent=orig;},1600); };
+    if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(u).then(ok).catch(function(){ prompt("Copy this invite link:", u); }); }
+    else { prompt("Copy this invite link:", u); }
+  }
+  $("lobbyInvite").onclick=function(){ copyInvite(this); };
+  $("gameInvite").onclick=function(){ copyInvite(this); };
+
+  // ---- how-to-play overlay (reachable from landing, lobby and game) ----
+  function showHowto(){ $("howtoOv").classList.add("show"); }
+  function hideHowto(){ $("howtoOv").classList.remove("show"); }
+  $("howtoLanding").onclick=showHowto;
+  $("lobbyHelp").onclick=showHowto;
+  $("gameHelp").onclick=showHowto;
+  $("howtoClose").onclick=hideHowto;
+  $("howtoOv").onclick=function(e){ if(e.target===this) hideHowto(); };
+  document.addEventListener("keydown",function(e){ if(e.key==="Escape") hideHowto(); });
+  // if opened via an invite link, pre-fill the room code
+  // if opened via an invite link (?room=CODE), show a focused "just enter your name" panel
+  var pendingInvite=null;
+  (function(){
+    try{
+      var m=/[?&]room=([A-Za-z0-9]{4})/.exec(location.search);
+      if(m){
+        pendingInvite=m[1].toUpperCase();
+        $("joinCode").value=pendingInvite;                 // keep the normal join card in sync too
+        $("inviteCode").textContent=pendingInvite;
+        $("roleBtns").style.display="none";                // hide host/join/1v1 — the link already knows the room
+        $("invitePanel").style.display="block";
+        setTimeout(function(){ var n=$("inviteName"); if(n&&!role) n.focus(); },60);
+      }
+    }catch(e){}
+  })();
+  $("inviteJoinBtn").onclick=function(){ doJoin(pendingInvite||$("joinCode").value, $("inviteName").value, "inviteErr"); };
+  $("inviteName").addEventListener("keydown",function(e){if(e.key==="Enter"){$("inviteJoinBtn").click();}});
+  $("inviteOther").onclick=function(){ $("invitePanel").style.display="none"; $("roleBtns").style.display=""; };
+
+  // ============ LISTENERS ============
+  function attachListeners(){
+    refSubsAttach(0);
+    var a=refMeta.on("value",function(s){ metaCache=s.val()||null; onMeta(); });
+    var b=refPlayers.on("value",function(s){ playersCache=s.val()||{}; onPlayers(); });
+    refOff.push(function(){refMeta.off("value",a);refPlayers.off("value",b);});
+    startPresence();
+    startLoop();
+  }
+  // Robust presence: re-arm onDisconnect and re-assert "connected" on EVERY (re)connection,
+  // so a brief mobile blip can't leave a player/host stuck looking offline.
+  var presenceRef=null;
+  function startPresence(){
+    stopPresence();
+    if(!roomCode || !myId) return;
+    presenceRef=db.ref(".info/connected");
+    presenceRef.on("value", function(snap){
+      if(snap.val()!==true) return;                 // only act once we're actually connected
+      if(role==="player" && refPlayers){            // hosts have no player record, so don't create one
+        var me=refPlayers.child(myId);
+        me.onDisconnect().update({connected:false});
+        me.update({connected:true});
+      }
+      if(amEngine && refMeta){
+        refMeta.child("hostConnected").onDisconnect().set(false);
+        refMeta.child("hostConnected").set(true);
+      }
+    });
+  }
+  function stopPresence(){ if(presenceRef){ presenceRef.off(); presenceRef=null; } }
+  function refSubsAttach(qIndex){
+    if(refSubs) refSubs.off();
+    refSubs=db.ref("rooms/"+roomCode+"/subs/"+qIndex);
+    refSubs.on("value",function(s){ subsCache=s.val()||{}; onSubs(); });
+    lastQIndexWatched=qIndex;
+  }
+
+  function onMeta(){
+    if(!metaCache){
+      if(role==="player"){ var wasSelf=selfPlay, wasReq=iRequestedRematch; iRequestedRematch=false; clearSession(); leave(); $("joinErr").textContent = wasSelf ? (wasReq ? "Your opponent declined the rematch. You're back at the home screen." : "Your opponent left the game.") : "The host closed the room."; }
+      return;
+    }
+    if(metaCache.state && metaCache.state!=="done") iRequestedRematch=false;   // a new game (or continuing) clears a pending request
+    if(typeof metaCache.qIndex==="number" && metaCache.qIndex!==lastQIndexWatched){ refSubsAttach(metaCache.qIndex); }
+    if(metaCache.selfPlay) selfPlay=true;                    // opponent recognises a hostless 1v1 (engine flag stays as-is)
+    if(metaCache.winner){ renderWinner(); show("win"); return; }
+    clearEndCountdown(); renderWinner._fired=false;          // back in play → cancel any pending auto-return
+    if(metaCache.state==="lobby"){ if(role==="host") show("lobby"); else { show("game"); renderGame(); } }
+    else { show("game"); renderGame(); }
+  }
+  function onPlayers(){
+    if(role==="host" && metaCache && metaCache.state==="lobby") renderLobby();
+    if(amEngine && selfPlay && metaCache && metaCache.winner && metaCache.state==="done"){
+      var present=Object.keys(playersCache).filter(function(id){ return !playersCache[id].spectator; });
+      if(present.length<2){ hostCloseOpponentGone(); return; }   // the other player left → both go home
+      if(!metaCache.seriesFinal && present.every(function(id){ return playersCache[id].wantRematch; })){ restartSelfPlay(); return; }  // both agreed
+    }
+    if(metaCache && metaCache.winner) renderWinner();        // reflect a request / a leave on the winner screen
+    renderGame();
+    if(amEngine) maybeResolveByAllSubmitted();
+    if(amEngine && selfPlay) maybeAutoStartSelfPlay();
+  }
+  function onSubs(){
+    renderGame();
+    if(amEngine) maybeResolveByAllSubmitted();
+  }
+
+  // ============ HOST LOBBY ============
+  function renderLobby(){
+    var ids=Object.keys(playersCache);
+    $("lobbyCount").textContent=ids.length;
+    var box=$("lobbyPlayers");
+    if(!ids.length){box.innerHTML='<span class="waiting">Waiting for players to join…</span>';}
+    else{box.innerHTML="";ids.forEach(function(id){var c=document.createElement("span");c.className="chip";c.textContent=playersCache[id].name;box.appendChild(c);});}
+    $("startBtn").disabled = ids.length<2;
+    $("startHint").textContent = ids.length<2 ? "Need at least 2 players in the lobby to start." : (ids.length<=4 ? (ids.length+" players ready — scored, best over "+(Math.max(3,Math.min(25,parseInt($("roundsInput").value,10)||10)))+" rounds. Start when you are.") : (ids.length+" players ready — last one standing. Start when you are."));
+  }
+
+  // hostless 1 v 1: the engine auto-starts as soon as the opponent joins
+  function selfPlayRounds(){ var v=parseInt(($("quickRoundsSel")&&$("quickRoundsSel").value)||"10",10); return Math.max(3, Math.min(25, v||10)); }
+  function maybeAutoStartSelfPlay(){
+    if(!amEngine || !selfPlay || !metaCache || metaCache.state!=="lobby" || selfPlayStarting) return;
+    if(Object.keys(playersCache).length < 2) return;          // waiting for the opponent
+    selfPlayStarting=true;
+    speedHistory={}; scoreboard={}; lastRoundSeen=-1;
+    var rounds=selfPlayRounds();
+    var ids=Object.keys(playersCache); var series={}; ids.forEach(function(id){ series[id]=0; });   // start the best-of series 0–0
+    buildSeriesDecks();
+    questionBank=parseQuestions(dealSeriesGame(rounds).join("\n")); questionsAreAuto=true; gameModeNow="score";
+    var roundsTotal=Math.min(rounds, questionBank.length);
+    var isFinal = (questionBank.length < rounds) || (deckRemaining() < rounds);   // not enough left for another full game → this is the last
+    try{if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)();if(actx.state==="suspended")actx.resume();}catch(e){}
+    refMeta.update({state:"start",gameStartedAt:SV.TIMESTAMP,roundSeconds:30,mode:"score",roundsTotal:roundsTotal,scores:null,winner:null,selfPlay:true,series:series,seriesGame:1,seriesFinal:isFinal})
+      .then(function(){ startRound(0); });
+  }
+
+  // ============ START (host) ============
+  $("startBtn").onclick=function(){
+    var roundSeconds=Math.max(5,parseInt($("roundSecs").value,10)||30);
+    var wrongMode=($("wrongMode")&&$("wrongMode").value)||"all";
+    speedHistory={}; scoreboard={}; lastRoundSeen=-1;
+    var qtext=$("questions").value;
+    questionBank=parseQuestions(qtext);
+    questionsAreAuto = (qtext.trim()===lastAutoQ.trim());   // host hasn't customised → safe to re-randomise on rematch
+    // 2-4 players → score mode (fixed rounds, most correct & quickest wins); 5+ → last-one-standing
+    var playerCount=Object.keys(playersCache).length;
+    var gameMode = (playerCount<=4) ? "score" : "elim";
+    gameModeNow = gameMode;
+    var rounds = Math.max(3, Math.min(25, parseInt($("roundsInput").value,10)||10));
+    if(gameMode==="score" && questionsAreAuto){               // make sure there are enough questions, with a clean ramp
+      var nq=pickQuestions(rounds); $("questions").value=nq; lastAutoQ=nq; questionBank=parseQuestions(nq);
+    }
+    var roundsTotal = (gameMode==="score") ? Math.min(rounds, questionBank.length) : Math.min(10, questionBank.length||10);
+    if(questionBank.length < 1){ $("startHint").textContent='Add at least one question before starting — one per line as “Question | Answer”.'; return; }
+    try{if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)();if(actx.state==="suspended")actx.resume();}catch(e){}
+    refMeta.update({state:"start",gameStartedAt:SV.TIMESTAMP,roundSeconds:roundSeconds,wrongMode:wrongMode,mode:gameMode,roundsTotal:roundsTotal,scores:null,winner:null})
+      .then(function(){ startRound(0); });
+  };
+
+  // ============ ROUND (host writes, everyone reads) ============
+  function saveBank(){ try{ if(roomCode && questionBank && questionBank.length) localStorage.setItem("wso_bank_"+roomCode, JSON.stringify(questionBank)); }catch(e){} }
+  function loadBank(code){ try{ var s=localStorage.getItem("wso_bank_"+code); return s?JSON.parse(s):null; }catch(e){ return null; } }
+  function startRound(qIndex){
+    resolving=false;
+    if(qIndex===0) saveBank();                 // keep the engine's question set on its own device so a refresh mid-game can't desync answers
+    var item=questionBank[qIndex];
+    var mc=(gameModeNow==="score") ? null : buildOptions(item,qIndex);   // 2-4 scored mode is pure recall — no MC helper
+    var update={
+      state:"answer", qIndex:qIndex, qNumber:qIndex+1,
+      qText: item ? item.q : "Question "+(qIndex+1),
+      roundStartedAt: SV.TIMESTAMP, reveal:null,
+      opts: mc?mc.opts:null, narrow: mc?mc.narrow:null
+    };
+    db.ref("rooms/"+roomCode+"/subs/"+qIndex).remove();
+    refMeta.update(update);
+    beep(660,0.06,0.04);
+  }
+  $("endRoundBtn").onclick=function(){ if(role==="host"&&metaCache&&metaCache.state==="answer") resolveRound(); };
+
+  function aliveIds(){ return Object.keys(playersCache).filter(function(id){return playersCache[id].alive;}); }
+
+  function maybeResolveByAllSubmitted(){
+    if(!metaCache||metaCache.state!=="answer"||resolving) return;
+    var alive=aliveIds(); if(!alive.length) return;
+    var allIn=alive.every(function(id){return subsCache[id];});
+    if(allIn) resolveRound();
+  }
+
+  // host only: average of a player's last few answer times (lower = quicker)
+  function recentAvg(id){
+    var h=speedHistory[id]||[]; if(!h.length) return Infinity;
+    var k=h.slice(-3),sum=0; for(var i=0;i<k.length;i++)sum+=k[i]; return sum/k.length;
+  }
+
+  // ---- host resolves the round ----
+  function resolveRound(){
+    if(resolving||!metaCache||metaCache.state!=="answer") return;
+    resolving=true;
+    refMeta.update({state:"checking"});
+    beep(180,0.4,0.09);
+    var item=questionBank[metaCache.qIndex];
+    var hasKey=!!(item&&item.answer);
+    var alive=aliveIds();
+    var startedAt=metaCache.roundStartedAt;
+    // grade EVERYONE who answered (incl. eliminated/late "play-along" players) so they get
+    // their own right/wrong feedback; only alive players affect elimination/scoring.
+    var aliveSet={}; alive.forEach(function(id){aliveSet[id]=true;});
+    var subList=Object.keys(subsCache).filter(function(id){return playersCache[id];})
+      .map(function(id){return {id:id, answer:(subsCache[id].a||""), at:subsCache[id].at};});
+
+    verifyAnswers(item?item.q:"", item?item.answer:null, subList).then(function(results){
+      var correctMap={};results.forEach(function(r){correctMap[r.id]=r.correct;});
+      // build per-player reveal results + elapsed
+      var resultsObj={}, wrongs=[], noSub=[], allSubs=[];
+      alive.forEach(function(id){
+        var sub=subsCache[id];
+        if(sub){
+          var elapsed=(typeof sub.at==="number"&&typeof startedAt==="number")?Math.max(0,sub.at-startedAt):null;
+          var correct=(id in correctMap)?correctMap[id]:null;
+          resultsObj[id]={answer:sub.a||"",elapsed:elapsed,correct:correct};
+          allSubs.push({id:id,elapsed:elapsed==null?9e9:elapsed});
+          if(elapsed!=null){ (speedHistory[id]=speedHistory[id]||[]).push(elapsed); if(speedHistory[id].length>6) speedHistory[id].shift(); }
+          if(hasKey&&correct===false) wrongs.push({id:id,elapsed:elapsed==null?9e9:elapsed});
+        } else {
+          resultsObj[id]={answer:null,elapsed:null,correct:null};
+          noSub.push(id);
+        }
+      });
+      // play-along players (not alive) — record their result for feedback only
+      Object.keys(subsCache).forEach(function(id){
+        if(aliveSet[id]||!playersCache[id]) return;
+        var sub=subsCache[id];
+        var elapsed=(typeof sub.at==="number"&&typeof startedAt==="number")?Math.max(0,sub.at-startedAt):null;
+        resultsObj[id]={answer:sub.a||"",elapsed:elapsed,correct:(id in correctMap)?correctMap[id]:null,playAlong:true};
+      });
+      wrongs.sort(function(a,b){return a.elapsed-b.elapsed;});               // quickest wrong first
+
+      // ---- SCORE MODE (two-player, fixed rounds): tally, never eliminate ----
+      if(metaCache.mode==="score"){
+        alive.forEach(function(id){
+          if(!scoreboard[id]) scoreboard[id]={correct:0,time:0};
+          var r=resultsObj[id];
+          if(r && r.correct===true){ scoreboard[id].correct+=1; scoreboard[id].time+=(r.elapsed!=null?r.elapsed:0); }
+        });
+        var roundsTotal=metaCache.roundsTotal||10;
+        var lastRound=(metaCache.qIndex+1>=roundsTotal)||(metaCache.qIndex+1>=questionBank.length);
+        var scoresOut={}; Object.keys(scoreboard).forEach(function(id){ scoresOut[id]={correct:scoreboard[id].correct,time:scoreboard[id].time}; });
+        refMeta.update({ state:"reveal", scores:scoresOut, reveal:{ answer:(item?item.answer:null)||null, results:resultsObj, ejectIds:[], reason:("Round "+(metaCache.qIndex+1)+" of "+roundsTotal) } });
+        resolving=false;
+        if(lastRound || metaCache.selfPlay) setTimeout(function(){ commitReveal(); }, 3200);   // auto-reveal the winner at the end; in 1v1 auto-advance every round (no host to tap Next)
+        return;
+      }
+
+      var failed = wrongs.concat(noSub.map(function(id){return {id:id, elapsed:9e9};}));
+      var mode = metaCache.wrongMode || "all";
+      var ejectIds=[], reason="";
+
+      function slowest(list){var c=list.slice().sort(function(a,b){return b.elapsed-a.elapsed;});return c.length?c[0].id:null;}
+      function fastest(list){var c=list.slice().sort(function(a,b){return a.elapsed-b.elapsed;});return c.length?c[0].id:null;}
+
+      // FINAL TIE-BREAK: last two, neither got it right → quickest over recent rounds stays.
+      var finalNeitherCorrect = (alive.length===2 && hasKey && alive.every(function(id){return correctMap[id]!==true;}));
+
+      if(finalNeitherCorrect){
+        var a0=alive[0], a1=alive[1], r0=recentAvg(a0), r1=recentAvg(a1);
+        var loser = (r0===r1) ? ((resultsObj[a0].elapsed==null)?a0:a1) : ((r0>r1)?a0:a1);
+        ejectIds=[loser];
+        reason="Final tie-break — both wrong, decided on quickest answers over recent rounds";
+      }
+      else if(!hasKey){                                                      // speed-only question
+        var s=slowest(allSubs.length?allSubs:failed); if(s){ejectIds=[s];reason="Slowest to answer";}
+      }
+      else if(failed.length===0){                                           // everyone correct
+        var sc=slowest(allSubs); if(sc){ejectIds=[sc];reason="Everyone got it right — slowest out";}
+      }
+      else if(failed.length>=alive.length){                                 // everyone missed it (3+ players)
+        ejectIds=[]; reason="Everyone missed that one — reprieve round, nobody's out.";
+      }
+      else if(mode==="all"){
+        ejectIds=failed.map(function(f){return f.id;});
+        reason=(ejectIds.length>1)?(ejectIds.length+" missed it — all out this round"):"Answered incorrectly";
+      }
+      else if(mode==="fastest"){
+        var f=fastest(failed); if(f){ejectIds=[f];reason=failed.length>1?("Rushed a wrong answer (first of "+failed.length+")"):"Answered incorrectly";}
+      }
+      else{ // "slowest"
+        var sl=slowest(failed); if(sl){ejectIds=[sl];reason=failed.length>1?("Slowest of "+failed.length+" who missed it"):"Answered incorrectly";}
+      }
+
+      refMeta.update({ state:"reveal", reveal:{ answer:(item?item.answer:null)||null, results:resultsObj, ejectIds:ejectIds, reason:reason } });
+      resolving=false;
+      var aliveAfter = alive.length - ejectIds.length;
+      if(aliveAfter<=1) setTimeout(function(){ commitReveal(); }, 3000);     // auto-reveal the winner — no host tap needed
+    });
+  }
+
+  // host override during reveal — tap a player to toggle them in/out of "going out"
+  function hostPickEject(id){
+    if(role!=="host"||!metaCache) return;
+    if(metaCache.state==="reveal"){
+      var p=playersCache[id]; if(!p||!p.alive) return;
+      var cur=(metaCache.reveal&&metaCache.reveal.ejectIds)?metaCache.reveal.ejectIds.slice():[];
+      var at=cur.indexOf(id);
+      if(at>=0) cur.splice(at,1); else cur.push(id);
+      refMeta.child("reveal").update({ejectIds:cur, reason:"Host adjusted who's out"});
+    } else if(metaCache.state==="pick"){
+      crown(id);
+    }
+  }
+
+  // host: advance from a reveal — used by the Next button AND the auto-reveal timer
+  function commitReveal(){
+    if(!amEngine||!metaCache||metaCache.state!=="reveal") return;
+
+    // SCORE MODE (two-player, fixed rounds): no eliminations, just advance or finish
+    if(metaCache.mode==="score"){
+      var roundsTotal=metaCache.roundsTotal||10;
+      var last=(metaCache.qIndex+1>=roundsTotal)||(metaCache.qIndex+1>=questionBank.length);
+      if(last) crownByScore(); else startRound(metaCache.qIndex+1);
+      return;
+    }
+
+    // ELIMINATION MODE
+    var ejList=(metaCache.reveal&&metaCache.reveal.ejectIds)?metaCache.reveal.ejectIds.slice():[];
+    var alive=aliveIds();
+    // safeguard: never eliminate everyone still alive — keep the quickest over recent rounds
+    if(ejList.length && ejList.length>=alive.length){
+      var keep=alive.slice().sort(function(a,b){return recentAvg(a)-recentAvg(b);})[0];
+      ejList=ejList.filter(function(id){return id!==keep;});
+    }
+    var done=function(){
+      var a=aliveIds();
+      if(a.length<=1){ if(a.length===1) crown(a[0]); else refMeta.update({state:"lobby"}); return; }
+      if(metaCache.qIndex+1 >= questionBank.length){ enterPick(); return; }   // out of questions → crown the fastest still in
+      startRound(metaCache.qIndex+1);
+    };
+    if(ejList.length){
+      var roundNo=metaCache.qNumber||(metaCache.qIndex+1);
+      var updates={}; ejList.forEach(function(id){ updates[id+"/alive"]=false; updates[id+"/outRound"]=roundNo; });
+      refPlayers.update(updates).then(function(){ beep(140,0.18,0.07); done(); });
+    } else done();
+  }
+
+  // host: Next button
+  $("nextBtn").onclick=function(){
+    if(role!=="host"||!metaCache) return;
+    if(metaCache.state==="pick"){ crownFastest(); return; }
+    if(metaCache.state==="reveal"){ commitReveal(); }
+  };
+
+  // two-player score mode: winner = most correct, then quickest cumulative time
+  function crownByScore(){
+    if(!amEngine || !metaCache || metaCache.state==="done") return;
+    var ids=aliveIds();
+    var rows=ids.map(function(id){ var s=scoreboard[id]||{correct:0,time:0}; return {id:id, correct:s.correct||0, time:s.time||0, name:(playersCache[id]?playersCache[id].name:"Player")}; });
+    rows.sort(function(a,b){ if(b.correct!==a.correct) return b.correct-a.correct; return a.time-b.time; });
+    var w=rows[0]||{id:ids[0],name:"Player",correct:0}, ru=rows[1];
+    var scoreLine=rows.map(function(r){return r.name+" "+r.correct;}).join("  ·  ");
+    var scoresOut={}; Object.keys(scoreboard).forEach(function(id){ scoresOut[id]={correct:scoreboard[id].correct||0,time:scoreboard[id].time||0}; });
+    if(w.correct===0){                          // nobody answered anything correctly → no winner, it's a tie
+      refMeta.update({state:"done", scores:scoresOut, winner:{name:"It's a tie", summary:"No correct answers this game, so there's no winner. "+scoreLine, tie:true}});
+      return;                                    // series tally unchanged
+    }
+    var summary;
+    if(ru && ru.correct===w.correct){          // tie on correct answers → decided on speed
+      summary = "Tied on "+w.correct+" correct — "+w.name+" won on speed, answering the correct ones fastest. "+scoreLine;
+    } else {
+      summary = "Most correct — "+scoreLine;
+    }
+    var upd={state:"done", scores:scoresOut, winner:{id:w.id, name:w.name, summary:summary}};  // winner + scores written together
+    if(metaCache.selfPlay){                     // best-of series: tally games won
+      var series=metaCache.series||{}; series[w.id]=(series[w.id]||0)+1; upd.series=series;
+    }
+    refMeta.update(upd);
+  }
+
+  function enterPick(){ refMeta.update({state:"pick"}); beep(180,0.4,0.09); }
+
+  function crown(id){
+    var p=playersCache[id]; var name=p?p.name:"Champion";
+    refMeta.update({state:"done", winner:{id:id, name:name}});
+  }
+  function crownFastest(){
+    if(role!=="host") return;
+    var alive=aliveIds(); if(!alive.length) return;
+    alive.sort(function(a,b){return recentAvg(a)-recentAvg(b);});  // quickest recent average first
+    crown(alive[0]);
+  }
+
+  $("rematchBtn").onclick=function(){
+    if(role!=="host")return;
+    speedHistory={}; scoreboard={}; lastRoundSeen=-1; renderWinner._fired=false; clearEndCountdown();
+    var pc0=Object.keys(playersCache).length, sc0=(pc0<=4);
+    var rds=Math.max(3, Math.min(25, parseInt($("roundsInput").value,10)||10));
+    if(questionsAreAuto){ var nq=pickQuestions(sc0?rds:12); $("questions").value=nq; lastAutoQ=nq; questionBank=parseQuestions(nq); }  // fresh randomised set each rematch
+    var ids=Object.keys(playersCache);
+    var updates={};ids.forEach(function(id){updates[id+"/alive"]=true; updates[id+"/spectator"]=null; updates[id+"/outRound"]=null;});
+    refPlayers.update(updates).then(function(){
+      db.ref("rooms/"+roomCode+"/subs").remove();
+      var pc=Object.keys(playersCache).length, gm=(pc<=4)?"score":"elim";
+      gameModeNow=gm;
+      refMeta.update({state:"start",gameStartedAt:SV.TIMESTAMP,mode:gm,roundsTotal:(gm==="score"?Math.min(rds,questionBank.length):Math.min(10,questionBank.length||10)),scores:null,winner:null}).then(function(){startRound(0);});
+    });
+  };
+  function closeRoom(){ if(roomCode) db.ref("rooms/"+roomCode).remove(); leave(); }
+  function resetLanding(){
+    var rb=$("roleBtns"), ip=$("invitePanel");
+    if(rb) rb.style.display="";        // restore the full Host / Join / 1 v 1 menu
+    if(ip) ip.style.display="none";    // hide the invite-only focused panel
+    ["joinCode","joinName","quickName","inviteName"].forEach(function(id){ var el=$(id); if(el) el.value=""; });  // clear stale room code/names
+    ["joinErr","quickErr","inviteErr"].forEach(function(id){ var el=$(id); if(el) el.textContent=""; });
+  }
+  function leave(){
+    clearSession(); clearEndCountdown(); stopPresence();
+    refOff.forEach(function(f){f();});refOff=[];
+    if(refSubs)refSubs.off();
+    document.body.classList.remove("role-host","role-player","revealed","pickmode");
+    try{ if(roomCode) localStorage.removeItem("wso_bank_"+roomCode); }catch(e){}   // tidy up the on-device question set
+    role=null;roomCode=null;metaCache=null;playersCache={};subsCache={};
+    amEngine=false; selfPlay=false; selfPlayStarting=false;   // clear engine/1v1 state — fixes a frozen restart
+    iRequestedRematch=false; rematchInFlight=false;
+    seriesDecks=null;                                          // end the best-of series; next 1v1 starts fresh
+    lastRoundSeen=-1; mcPhase=0; mcRoundIdx=-1; hideMC();
+    resetLanding();
+    show("landing");
+  }
+  $("lobbyQuit").onclick=closeRoom; $("closeBtn").onclick=closeRoom;
+  $("gameQuit").onclick=function(){ if(amEngine)closeRoom(); else { if(myId&&refPlayers){ refPlayers.child(myId).onDisconnect().cancel(); refPlayers.child(myId).remove(); } leave(); } };
+
+  // ============ PLAYER submit ============
+  $("yaSubmit").onclick=function(){ submitMine(); };
+  $("yaInput").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();submitMine();}});
+  function submitMine(forced){
+    if(role!=="player"||!metaCache||metaCache.state!=="answer") return;
+    if(subsCache[myId]) return;
+    var ans=(forced!=null)?forced:$("yaInput").value.trim();
+    if(!ans) return;                       // don't lock in an empty answer
+    db.ref("rooms/"+roomCode+"/subs/"+metaCache.qIndex+"/"+myId).set({a:ans, at:SV.TIMESTAMP});
+    $("yaInput").value="";                 // clear the box after answering
+    hideMC();
+    $("yaState").textContent="Answer locked in ✓";
+    beep(660,0.06,0.04);
+  }
+
+  // ============ MULTIPLE-CHOICE HELPER (player) ============
+  function hideMC(){ mcPhase=0; $("mcWrap").classList.remove("show"); $("mcGrid").innerHTML=""; }
+  function renderMC(phase){
+    var m=metaCache; if(!m||!m.opts||!m.opts.length){ hideMC(); return; }
+    var idxs;
+    if(phase===2 && m.narrow && m.narrow.length){ idxs=m.narrow.slice(); }
+    else { idxs=m.opts.map(function(_,i){return i;}); }
+    $("mcHead").textContent = phase===2 ? "Down to two — pick one" : "Stuck? Pick one";
+    var grid=$("mcGrid"); grid.innerHTML="";
+    idxs.forEach(function(i){
+      var val=m.opts[i];
+      var b=document.createElement("button");
+      b.className="mc-opt"; b.type="button"; b.textContent=val;
+      b.onclick=function(){ submitMine(val); };
+      grid.appendChild(b);
+    });
+    $("mcWrap").classList.add("show");
+    mcPhase=phase;
+  }
+  function flashStillIn(){
+    var el=$("stillIn"); if(!el) return;
+    el.classList.remove("go"); void el.offsetWidth;   // restart the animation
+    el.classList.add("go");
+    beep(990,0.07,0.05);
+  }
+
+  // ============ RENDER GAME ============
+  function renderGame(){
+    if(!metaCache) return;
+    var st=metaCache.state;
+    var selfWait = (st==="lobby" && metaCache.selfPlay);
+    var ya=document.querySelector(".youranswer");
+    if(ya){ if(selfWait) ya.style.display="none"; else if(st!=="lobby") ya.style.display=""; }
+    if(selfWait && amEngine){ $("gameInvite").style.display="inline-flex"; }
+    document.body.classList.toggle("revealed", st==="reveal");
+    document.body.classList.toggle("pickmode", st==="pick");
+
+    if(st==="lobby"){
+      $("qNum").textContent = metaCache.selfPlay ? "1 v 1" : "Lobby";
+      $("qText").textContent = metaCache.selfPlay ? (amEngine ? "Share the room code or invite link — your game starts the moment your opponent joins." : "Joining… the game will start in a moment.") : "Waiting for the host to start.";
+    } else {
+      $("qNum").textContent = "Question "+(metaCache.qNumber||1);
+      $("qText").textContent = metaCache.qText||"";
+    }
+
+    // reveal answer
+    var rv=metaCache.reveal;
+    if(st==="reveal" && rv && rv.answer){ $("revealAnsText").textContent=rv.answer; $("revealAns").classList.add("show"); }
+    else $("revealAns").classList.remove("show");
+
+    // player input + new-round handling
+    if(role==="player"){
+      var mine=subsCache[myId];
+      var meAlive=!!(playersCache[myId] && playersCache[myId].alive);
+
+      // detect a fresh answer round (qIndex changed)
+      if(st==="answer" && typeof metaCache.qIndex==="number" && metaCache.qIndex!==lastRoundSeen){
+        lastRoundSeen=metaCache.qIndex;
+        $("yaInput").value="";              // clear box at the start of each round
+        hideMC(); mcRoundIdx=metaCache.qIndex;
+        if(meAlive) flashStillIn();          // "STILL IN" pops for players still in the game
+      }
+
+      if(st==="answer"){
+        var meSpec = !!(playersCache[myId] && playersCache[myId].spectator);
+        if(meAlive){
+          $("yaInput").disabled=!!mine; $("yaSubmit").disabled=!!mine;
+          $("yaState").textContent = mine ? "Answer locked in ✓" : "";
+          if(mine) hideMC();
+        } else {
+          // eliminated OR late joiner — can play along, but it won't affect the contest
+          $("yaInput").disabled=!!mine; $("yaSubmit").disabled=!!mine;
+          var alongMsg = meSpec ? "Playing along — joined mid-game, so this won't count toward winning." : "You're out — but play on for fun. Answers won't bring you back.";
+          $("yaState").textContent = mine ? "Locked in — just for fun (doesn't count)" : alongMsg;
+          hideMC();
+        }
+      } else if(st==="reveal"||st==="checking"||st==="pick"){
+        // feedback for play-along players on the reveal
+        if(!meAlive && rv && rv.results && rv.results[myId]){
+          var mr=rv.results[myId];
+          $("yaState").textContent = (mr.correct===true) ? "Nice — you'd have got that one! ✓" : (mr.correct===false ? "Not that time — keep playing along." : "");
+        }
+        $("yaInput").disabled=true;$("yaSubmit").disabled=true;
+        hideMC();
+      } else { hideMC(); }
+    }
+
+    // reason / pick bars
+    var rb=$("reasonBar"), pb=$("pickBar");
+    var scoreMode=(metaCache.mode==="score");
+    if(st==="reveal" && rv){
+      var ejIds=(rv.ejectIds||[]).filter(function(id){return playersCache[id];});
+      var names=ejIds.map(function(id){return "<b>"+escapeHtml(playersCache[id].name)+"</b>";});
+      var tapHint = (role==="host" && !scoreMode) ? " <span style='color:var(--muted);font-weight:400'>Tap any player to add or remove them.</span>" : "";
+      if(names.length){
+        var label = names.length===1 ? ("Out this round: "+names[0]+" — "+escapeHtml(rv.reason||"")) : ("Out this round: "+names.join(", ")+" — "+escapeHtml(rv.reason||""));
+        rb.innerHTML = label + tapHint;
+      } else {
+        rb.innerHTML = (escapeHtml(rv.reason||"No one out this round.")) + tapHint;
+      }
+      rb.classList.add("show");
+    } else rb.classList.remove("show");
+    pb.classList.toggle("show", st==="pick");
+
+    // ring / timers handled in loop; checking state shows label
+    if(st==="checking"){ $("ring").classList.add("checking"); $("ringNum").textContent="Checking…"; }
+    else $("ring").classList.remove("checking");
+
+    // roster hint
+    if(role==="host"){
+      $("rosterHint").textContent = (st==="reveal" && !scoreMode) ? "Tap a player to change who's out" : (st==="pick" ? "Tap the champion" : "");
+    } else { $("rosterHint").textContent=""; }
+
+    // host Next button
+    if(role==="host"){
+      var nb=$("nextBtn");
+      if(st==="reveal"){
+        nb.disabled=false;
+        if(metaCache.mode==="score"){
+          var rt=metaCache.roundsTotal||10;
+          var isLast=(metaCache.qIndex+1>=rt)||(metaCache.qIndex+1>=questionBank.length);
+          nb.textContent = isLast ? "Reveal the winner 🏆" : "Next question →";
+        } else {
+          var ejN=(rv&&rv.ejectIds)?rv.ejectIds.length:0;
+          var aliveAfter=aliveIds().length-ejN;
+          nb.textContent = aliveAfter<=1 ? "Reveal the winner 🏆" : (ejN===0 ? "No one out — next →" : (ejN>1 ? ("Eject "+ejN+" & next →") : "Eject & next →"));
+        }
+      } else if(st==="pick"){ nb.disabled=false; nb.textContent="Crown fastest 🏆"; }
+      else { nb.disabled=true; nb.textContent="Next question →"; }
+    }
+
+    renderPlayers();
+  }
+
+  function renderPlayers(){
+    var box=$("players"); if(!box) return;
+    var st=metaCache?metaCache.state:"lobby";
+    var rv=metaCache?metaCache.reveal:null;
+    box.innerHTML="";
+    Object.keys(playersCache).forEach(function(id){
+      var p=playersCache[id];
+      var c=document.createElement("div");
+      c.className="pcard"+(p.alive?" alive":" out")+(id===myId?" me":"");
+      var nm=document.createElement("div");nm.className="pname";nm.textContent=p.name;c.appendChild(nm);
+      var tag=document.createElement("div");tag.className="ejecttag";tag.textContent=p.spectator?"Watching":"Out";c.appendChild(tag);
+      var meta=document.createElement("div");meta.className="pmeta";
+
+      if(p.alive){
+        if(st==="answer"){
+          if(subsCache[id]){ c.classList.add("submitted"); meta.textContent="Submitted ✓"; }
+          else meta.textContent="Thinking…";
+        } else if(st==="reveal" && rv && rv.results && rv.results[id]){
+          var r=rv.results[id];
+          var time=(r.elapsed!=null)?(" · "+(r.elapsed/1000).toFixed(1)+"s"):"";
+          if(r.correct===true){c.classList.add("correct");meta.textContent="✓ Correct"+time;}
+          else if(r.correct===false){c.classList.add("wrong");meta.textContent="✗ Wrong"+time;}
+          else if(r.answer==null){meta.textContent="No answer";}
+          else{c.classList.add("submitted");meta.textContent="Answered"+time;}
+          if(rv.ejectIds && rv.ejectIds.indexOf(id)>=0){c.classList.add("ejected");}
+        } else if(st==="pick"){ meta.textContent="In the running"; }
+        else { meta.textContent="In"; }
+      } else { meta.textContent = p.spectator ? "Joined mid-game · not competing" : (p.outRound ? ("Out · lasted "+p.outRound+(p.outRound===1?" round":" rounds")) : "Out"); }
+      c.appendChild(meta);
+
+      if(metaCache && metaCache.mode==="score" && !p.spectator){
+        var scN=(metaCache.scores && metaCache.scores[id]) ? (metaCache.scores[id].correct||0) : 0;
+        var sc=document.createElement("div"); sc.className="pmeta"; sc.style.color="var(--gold)"; sc.style.fontWeight="800";
+        sc.textContent="Score "+scN;
+        c.appendChild(sc);
+      }
+
+      if(role==="host" && metaCache && metaCache.mode!=="score" && ((st==="reveal"&&p.alive)||(st==="pick"&&p.alive))){
+        c.onclick=function(){ hostPickEject(id); };
+      }
+      box.appendChild(c);
+    });
+    $("aliveCount").textContent=aliveIds().length;
+  }
+
+  // ============ COUNTDOWN LOOP ============
+  var raf=null, lastTick={};
+  function startLoop(){ if(raf) return; raf=requestAnimationFrame(loop); }
+  function loop(){
+    raf=requestAnimationFrame(loop);
+    if(!metaCache){ return; }
+    var st=metaCache.state;
+    // engine-presence banner with a short grace so brief mobile blips don't flicker. No auto-logout — players can leave whenever they want.
+    var activeNow = st && st!=="lobby" && st!=="done";
+    var hbEl=$("hostDropBanner");
+    if(!amEngine && activeNow && metaCache.hostConnected===false){
+      if(!hostGoneSince) hostGoneSince=Date.now();
+      if(hbEl){
+        if(Date.now()-hostGoneSince>4000){ hbEl.style.display="block"; hbEl.textContent = metaCache.selfPlay
+          ? "Your opponent's connection dropped — waiting for them to come back. The game will carry on automatically."
+          : "The host's connection dropped — waiting for them to come back. The game will carry on automatically."; }
+        else hbEl.style.display="none";
+      }
+    } else { hostGoneSince=null; if(hbEl) hbEl.style.display="none"; }
+    // round ring
+    if(st==="answer" && typeof metaCache.roundStartedAt==="number"){
+      var rs=metaCache.roundSeconds||30;
+      var rem=rs-(serverNow()-metaCache.roundStartedAt)/1000;
+      if(rem<0)rem=0;
+      var frac=rem/rs;
+      $("ringProg").setAttribute("stroke-dashoffset",(RING_LEN*(1-frac)).toFixed(2));
+      $("ringNum").textContent=Math.max(0,Math.ceil(rem));
+      $("ring").classList.toggle("warn",rem<=5);
+      var ce=Math.ceil(rem);
+      if(ce!==lastTick.round && ce<=5 && ce>0){ beep(880,0.08,0.05); } lastTick.round=ce;
+
+      // player helper options, gated on time REMAINING:
+      //   4 options when <= ~20s remain, narrowing to 2 when <= ~10s remain.
+      //   For rounds shorter than ~30s the gates scale down proportionally
+      //   (always 4 at 66% remaining, 2 at 33% remaining) so the progression
+      //   still happens. For long rounds (1-5 min) the help simply appears in
+      //   the final 20s / 10s, which is the intended "near the end" behaviour.
+      if(role==="player" && metaCache.mode!=="score" && metaCache.opts && metaCache.opts.length){
+        var meAliveL=!!(playersCache[myId]&&playersCache[myId].alive);
+        if(meAliveL && !subsCache[myId]){
+          var show4At=Math.min(20, rs*0.66);   // remaining-seconds threshold for 4 options
+          var show2At=Math.min(10, rs*0.33);   // remaining-seconds threshold for 2 options
+          if(show2At>=show4At) show2At=show4At*0.5;
+          var want = rem<=show2At ? 2 : (rem<=show4At ? 4 : 0);
+          if(want!==mcPhase){ if(want===0) hideMC(); else renderMC(want); }
+        }
+      }
+
+      if(rem<=0 && amEngine && !resolving){ resolveRound(); }
+    } else if(st!=="checking"){
+      $("ring").classList.remove("warn");
+    }
+    // header chip: round progress (scored) or players remaining (elimination) — no match countdown
+    var ck=$("gameClock").querySelector(".k");
+    if(metaCache.mode==="score"){
+      var rt=metaCache.roundsTotal||10, rnum=(typeof metaCache.qNumber==="number")?metaCache.qNumber:1;
+      if(ck) ck.textContent="Round";
+      $("gameClockVal").textContent=Math.min(rnum,rt)+"/"+rt;
+    } else {
+      if(ck) ck.textContent="Still in";
+      $("gameClockVal").textContent=String(aliveIds().length);
+    }
+    $("gameClock").classList.remove("warn");
+    var st=$("seriesTag"); if(st) st.style.display=(metaCache.selfPlay && metaCache.seriesFinal)?"inline-flex":"none";
+    // host-presence banner is handled in the main loop (with a grace period)
+  }
+
+  // ============ WINNER ============
+  var endInt=null, endLeft=0;
+  function clearEndCountdown(){ if(endInt){clearInterval(endInt);endInt=null;} var e=$("winCountdown"); if(e) e.textContent=""; }
+  function startEndCountdown(){
+    if(endInt || role!=="player") return;                  // only players auto-return; the host chooses rematch/close
+    endLeft=12;
+    var tick=function(){
+      var e=$("winCountdown");
+      if(endLeft<=0){ clearEndCountdown(); if(amEngine) closeRoom(); else leave(); return; }
+      if(e) e.textContent="Back to the start in "+endLeft+"s…";
+      endLeft--;
+    };
+    tick(); endInt=setInterval(tick,1000);
+  }
+  function renderRanking(){
+    var box=$("winRanking"); if(!box||!metaCache||!metaCache.winner) return;
+    var winnerId=metaCache.winner.id;
+    var ids=Object.keys(playersCache).filter(function(id){return !playersCache[id].spectator;});
+    if(ids.indexOf(winnerId)<0 && playersCache[winnerId]) ids.push(winnerId);
+    var rows;
+    if(metaCache.mode==="score"){
+      var sc=metaCache.scores||{};
+      rows=ids.map(function(id){ var c=(sc[id]&&sc[id].correct)||0, t=(sc[id]&&sc[id].time)||0; var avg=c>0?(t/c/1000):null; return {id:id,name:(playersCache[id]?playersCache[id].name:"Player"),detail:c+" correct"+(avg!=null?" · "+avg.toFixed(1)+"s avg":""),a:c,b:-t}; });
+      rows.sort(function(a,b){ if(b.a!==a.a) return b.a-a.a; return b.b-a.b; });
+    } else {
+      rows=ids.map(function(id){ var isW=(id===winnerId), orr=playersCache[id]?playersCache[id].outRound:null; return {id:id,name:(playersCache[id]?playersCache[id].name:"Player"),detail:isW?"Champion":(orr?("lasted "+orr+(orr===1?" round":" rounds")):"out"),a:isW?1e9:(orr||0)}; });
+      rows.sort(function(a,b){ return b.a-a.a; });
+    }
+    box.innerHTML="";
+    rows.forEach(function(r,i){
+      var place=i+1, medal=(place===1?"🥇":place===2?"🥈":place===3?"🥉":place+".");
+      var row=document.createElement("div");
+      row.style.cssText="display:flex;align-items:center;gap:12px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;background:"+(place===1?"rgba(255,194,75,.12)":"var(--panel)");
+      row.innerHTML='<span style="width:30px;font-weight:800;color:'+(place===1?"var(--gold)":"var(--muted)")+'">'+medal+'</span>'
+        +'<span style="flex:1;font-weight:700'+(r.id===myId?";color:var(--mint)":"")+'">'+escapeHtml(r.name)+(r.id===myId?" (you)":"")+'</span>'
+        +'<span style="color:var(--muted);font-size:.85rem">'+escapeHtml(r.detail)+'</span>';
+      box.appendChild(row);
+    });
+  }
+  function renderSeriesLine(){
+    var el=$("seriesLine"); if(!el) return;
+    if(!metaCache || !metaCache.selfPlay || !metaCache.series){ el.textContent=""; return; }
+    var s=metaCache.series, ids=Object.keys(s);
+    var parts=ids.map(function(id){ var nm=(playersCache[id]&&playersCache[id].name)||"Player"; if(id===myId) nm+=" (you)"; return nm+" "+(s[id]||0); });
+    var total=ids.reduce(function(a,id){return a+(s[id]||0);},0);
+    el.textContent = "Series — "+parts.join("  ·  ")+"  ·  Game "+(metaCache.seriesGame||total);
+  }
+  function renderWinner(){
+    if(!metaCache||!metaCache.winner) return;
+    var isTie = !!metaCache.winner.tie;
+    $("champName").textContent = isTie ? "It's a tie" : metaCache.winner.name;
+    var stamp=$("winnerStamp"); if(stamp) stamp.textContent = isTie ? "No winner" : "Winner";
+    $("champSub").textContent=metaCache.winner.summary || "Last one standing. The crown is theirs.";
+    $("yaInput").value="";                                  // clear the answer box once the game has ended
+    renderRanking(); renderSeriesLine();
+    var wa=document.querySelector(".win-actions"), sp=$("selfPlayActions");
+    if(selfPlay){
+      if(wa) wa.style.display="none";
+      if(sp) sp.style.display="flex";
+      var others=Object.keys(playersCache).filter(function(id){ return id!==myId && !playersCache[id].spectator; }).length;
+      var rematchPossible = !metaCache.seriesFinal && others>=1;
+      var iWant = myId && playersCache[myId] && playersCache[myId].wantRematch;
+      var theyWant = Object.keys(playersCache).some(function(id){ return id!==myId && playersCache[id].wantRematch; });
+      var pb=$("playAgainBtn");
+      if(pb){
+        pb.style.display = rematchPossible ? "inline-flex" : "none";
+        pb.disabled = !!iWant;
+        pb.textContent = iWant ? "Waiting for the other player…" : (theyWant ? "Accept rematch" : "Play again");
+      }
+      startSelfPlayWindow();                                 // messaging + auto-return handled in the window tick
+    } else {
+      if(sp) sp.style.display="none";
+      if(wa) wa.style.display=(role==="host")?"flex":"none";  // rematch/close are host-only
+      startEndCountdown();                                    // players auto-return to the landing page
+      if(role==="host"){ var wc=$("winCountdown"); if(wc) wc.textContent="Players return to the start automatically. Rematch or close the room below."; }
+    }
+    if(!renderWinner._fired){ renderWinner._fired=true; if(!isTie){ beep(660,0.12,0.08);setTimeout(function(){beep(880,0.12,0.08);},130);setTimeout(function(){beep(1175,0.25,0.09);},260); fireConfetti(); } }
+  }
+  function restartSelfPlay(){
+    if(!amEngine||!selfPlay||!metaCache) return;
+    if(metaCache.state!=="done" || rematchInFlight) return;    // only from the winner screen, once
+    if(metaCache.seriesFinal){ return; }                       // out of questions — no rematch after the final game
+    var others=Object.keys(playersCache).filter(function(id){ return id!==myId && !playersCache[id].spectator; });
+    if(others.length<1){ return; }                             // opponent left — nothing to rematch
+    rematchInFlight=true;
+    clearEndCountdown(); renderWinner._fired=false;
+    speedHistory={}; scoreboard={}; lastRoundSeen=-1;
+    var rounds=selfPlayRounds();
+    questionBank=parseQuestions(dealSeriesGame(rounds).join("\n")); gameModeNow="score";
+    var roundsTotal=Math.min(rounds, questionBank.length);
+    var isFinal = (questionBank.length < rounds) || (deckRemaining() < rounds);
+    var game=(metaCache.seriesGame||1)+1;
+    var ids=Object.keys(playersCache);
+    var updates={}; ids.forEach(function(id){ updates[id+"/alive"]=true; updates[id+"/spectator"]=null; updates[id+"/outRound"]=null; updates[id+"/wantRematch"]=null; });
+    refPlayers.update(updates).then(function(){
+      db.ref("rooms/"+roomCode+"/subs").remove();
+      refMeta.update({state:"start",gameStartedAt:SV.TIMESTAMP,roundSeconds:30,mode:"score",roundsTotal:roundsTotal,scores:null,winner:null,selfPlay:true,seriesGame:game,seriesFinal:isFinal}).then(function(){ rematchInFlight=false; startRound(0); });
+    });
+  }
+  function askRematch(){                          // either player asks; a rematch happens only when BOTH have asked
+    if(!selfPlay || !myId || !refPlayers) return;
+    iRequestedRematch=true;
+    refPlayers.child(myId).update({wantRematch:true});
+    var b=$("playAgainBtn"); if(b){ b.disabled=true; b.textContent="Waiting for the other player…"; }
+    var e=$("winCountdown"); if(e) e.textContent="Waiting for your opponent to agree to a rematch…";
+  }
+  function hostCloseOpponentGone(){               // engine only: the other player left the winner screen → end for both
+    var iWanted = myId && playersCache[myId] && playersCache[myId].wantRematch;
+    closeRoom();
+    var je=$("joinErr"); if(je) je.textContent = iWanted ? "Your opponent declined the rematch. You're back at the home screen." : "Your opponent left the game.";
+  }
+  function leaveSelfPlay(){ clearEndCountdown(); if(amEngine){ closeRoom(); } else { if(myId&&refPlayers){ refPlayers.child(myId).onDisconnect().cancel(); refPlayers.child(myId).remove(); } leave(); } }
+  function startSelfPlayWindow(){
+    if(endInt) return;
+    endLeft=90;                                              // room to chat between games before everyone heads home
+    var hid=metaCache?metaCache.hostId:null;
+    var hostName=(hid&&playersCache[hid]&&playersCache[hid].name)||"your opponent";
+    var tick=function(){
+      var e=$("winCountdown");
+      if(endLeft<=0){ leaveSelfPlay(); return; }
+      var seriesDone=!!(metaCache&&metaCache.seriesFinal);
+      var others=Object.keys(playersCache).filter(function(id){ return id!==myId && !playersCache[id].spectator; }).length;
+      if(e){
+        var iWant = myId && playersCache[myId] && playersCache[myId].wantRematch;
+        var theyWant = Object.keys(playersCache).some(function(id){ return id!==myId && playersCache[id].wantRematch; });
+        if(seriesDone){
+          e.textContent = "That was the final game — the question pool is used up. Back to the home screen in "+endLeft+"s.";
+        } else if(others<1){
+          e.textContent = "Your opponent left the game. Back to the home screen in "+endLeft+"s.";
+        } else if(iWant && theyWant){
+          e.textContent = "You both want a rematch — starting the next game…";
+        } else if(iWant){
+          e.textContent = "Waiting for your opponent to agree to a rematch…";
+        } else if(theyWant){
+          e.textContent = "Your opponent wants a rematch — tap Accept rematch to play on, or Leave to decline. Closes in "+endLeft+"s.";
+        } else {
+          e.textContent = "Tap Play again for a rematch, or Leave. Back to the home screen in "+endLeft+"s.";
+        }
+      }
+      endLeft--;
+    };
+    tick(); endInt=setInterval(tick,1000);
+  }
+  $("playAgainBtn").onclick=askRematch;
+  $("quitWinBtn").onclick=leaveSelfPlay;
+
+  // ============ CONFETTI ============
+  var cv=$("confetti"),cx=cv.getContext("2d"),parts=[],confAnim=null;
+  function resize(){cv.width=innerWidth;cv.height=innerHeight;}window.addEventListener("resize",resize);resize();
+  function fireConfetti(){
+    if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches)return;
+    var colors=["#FFC24B","#45E0B0","#FF5470","#F4EFE6","#9b8cff"];parts=[];
+    for(var i=0;i<160;i++)parts.push({x:Math.random()*cv.width,y:-20-Math.random()*cv.height*0.4,vx:(Math.random()-0.5)*3,vy:2+Math.random()*4,s:5+Math.random()*7,rot:Math.random()*6.28,vr:(Math.random()-0.5)*0.3,c:colors[i%colors.length]});
+    var start=performance.now();
+    function step(t){cx.clearRect(0,0,cv.width,cv.height);var alive=false;parts.forEach(function(p){p.x+=p.vx;p.y+=p.vy;p.vy+=0.04;p.rot+=p.vr;if(p.y<cv.height+40)alive=true;cx.save();cx.translate(p.x,p.y);cx.rotate(p.rot);cx.fillStyle=p.c;cx.fillRect(-p.s/2,-p.s/2,p.s,p.s*0.5);cx.restore();});if(alive&&t-start<6000)confAnim=requestAnimationFrame(step);else cx.clearRect(0,0,cv.width,cv.height);}
+    if(confAnim)cancelAnimationFrame(confAnim);confAnim=requestAnimationFrame(step);
+  }
+
+  // ============ ANSWER VERIFICATION (host only) ============
+  function norm(s){return (s||"").toLowerCase().replace(/[^a-z0-9 ]/g," ").replace(/\b(the|a|an|is|are|of|to|in|and)\b/g," ").replace(/\s+/g," ").trim();}
+  function lev(a,b){var m=a.length,n=b.length,d=[];if(!m)return n;if(!n)return m;for(var i=0;i<=m;i++)d[i]=[i];for(var j=0;j<=n;j++)d[0][j]=j;for(i=1;i<=m;i++)for(j=1;j<=n;j++){var c=a[i-1]===b[j-1]?0:1;d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+c);}return d[m][n];}
+  function sim(a,b){if(!a&&!b)return 1;var L=Math.max(a.length,b.length)||1;return 1-lev(a,b)/L;}
+  function localMatch(ans,ref){
+    if(!ref)return null;
+    var a=norm(ans); if(!a)return false;
+    var aTok=a.split(" ").filter(Boolean);
+    var aNums=a.match(/\d+/g)||[];
+    var sig=function(t){return /\d/.test(t)||t.length>=3;};   // numbers + words of 3+ chars are "load-bearing"
+    var alts=ref.split("/").map(function(x){return norm(x);}).filter(Boolean);
+    for(var i=0;i<alts.length;i++){
+      var r=alts[i]; if(!r)continue;
+      if(a===r) return true;                                  // exact (normalised) match
+      // numeric core: "15 minutes" key accepts "15", "15 mins", "15 minutes"; "443" accepts "port 443"
+      var rNums=r.match(/\d+/g)||[];
+      if(rNums.length && rNums.every(function(n){return aNums.indexOf(n)>=0;})) return true;
+      // answer contains the whole reference phrase (they wrote more around it)
+      if(r.length>=4 && a.indexOf(r)>=0) return true;
+      // every load-bearing word of the reference is present in the answer (extra words are fine)
+      var rSig=r.split(" ").filter(sig);
+      if(rSig.length && rSig.every(function(t){return aTok.indexOf(t)>=0;})) return true;
+      // close typo on the whole string
+      if(sim(a,r)>=0.88) return true;
+    }
+    return false;
+  }
+  function verifyAnswers(question,ref,subs){
+    return new Promise(function(resolve){
+      if(!ref||!subs.length){resolve(subs.map(function(s){return{id:s.id,correct:null};}));return;}
+      aiVerify(question,ref,subs).then(function(ai){
+        if(ai)resolve(ai); else resolve(subs.map(function(s){return{id:s.id,correct:localMatch(s.answer,ref)};}));
+      }).catch(function(){resolve(subs.map(function(s){return{id:s.id,correct:localMatch(s.answer,ref)};}));});
+    });
+  }
+  function aiVerify(question,ref,subs){
+    return new Promise(function(resolve){
+      var to=setTimeout(function(){resolve(null);},6000);
+      try{
+        var list=subs.map(function(s){return{id:s.id,answer:s.answer};});
+        var prompt="You are grading a quiz. Question: \""+question+"\". Reference correct answer: \""+ref+"\". Mark each answer correct if right or clearly equivalent (synonyms, abbreviations, numeric matches, minor typos). Players: "+JSON.stringify(list)+". Respond with ONLY a JSON array like [{\"id\":\"x\",\"correct\":true}], no prose or markdown.";
+        fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:1000,messages:[{role:"user",content:prompt}]})})
+        .then(function(r){return r.json();}).then(function(data){clearTimeout(to);var text=(data.content||[]).map(function(b){return b.text||"";}).join("\n").replace(/```json|```/g,"").trim();var arr=JSON.parse(text);if(Array.isArray(arr))resolve(arr.map(function(o){return{id:o.id,correct:!!o.correct};}));else resolve(null);})
+        .catch(function(){clearTimeout(to);resolve(null);});
+      }catch(e){clearTimeout(to);resolve(null);}
+    });
+  }
+
+/* =================================================================
+   NOTE TO SELF — on "answers should not be visible to participants":
+   This file is a single static page served identically to every
+   player, so anything inside it can ultimately be read by anyone who
+   opens DevTools. The fixes here remove the easy leak (the default
+   answer key is no longer plain text in the source, and is only
+   decoded on the host's device), and the multiple-choice options are
+   broadcast without ever flagging which one is correct. That defeats
+   the casual "I read the answers in the Response tab" cheat — but a
+   determined person can still base64-decode the defaults.
+   The only way to make answers genuinely un-snoopable is to move
+   answer checking off the client: a Firebase Cloud Function (or any
+   small server endpoint) holds the key, receives a submission, and
+   returns only correct/incorrect. The key never reaches a browser.
+   That's the right step for the paid/enterprise version.
+==================================================================*/
+})();
+</script>
+</body>
+</html>
